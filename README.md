@@ -1,31 +1,90 @@
 # Sistema de Gestión Académica
 
-Aplicación web para administrar **programas**, **aprendices**, **instructores**, **cursos**, **matrículas** y **calificaciones**.
+Aplicación web en la Capa de Cliente (Frontend) desarrollada con tecnologías estándar (**HTML**, **CSS** y **JavaScript**) que consume una API REST simulada mediante **json-server**, aplicando el principio de separación de capas y el manejo adecuado de peticiones HTTP y códigos de estado.
 
-## Estructura del proyecto
+---
+
+## 1. Objetivo de la Actividad
+
+Desarrollar una aplicación web en la Capa de Cliente (Frontend) utilizando tecnologías estándar (HTML, CSS y JavaScript) que consuma una API REST simulada mediante `json-server`, aplicando el principio de separación de capas y el manejo adecuado de peticiones HTTP y códigos de estado.
+
+---
+
+## 2. Escenario y Recursos Iniciales
+
+Se cuenta con un servidor de pruebas local alimentado por el archivo `servidor/message.json` (archivo de persistencia JSON para `json-server`), el cual contiene seis colecciones principales:
+
+- `programas`
+- `aprendices`
+- `instructores`
+- `cursos`
+- `matriculas`
+- `calificaciones`
+
+La interfaz visual y la lógica de consumo están construidas de manera independiente sin mezclar responsabilidades.
+
+---
+
+## 3. Requerimientos Funcionales a Desarrollar
+
+### Fase 1: Preparación del Entorno y Arquitectura
+
+- **Ejecución del servidor:** Iniciar `json-server` en modo de primer plano apuntando al archivo `servidor/message.json` en el puerto `3000` para monitorear en consola cada solicitud entrante.
+- **Estructura modular:** Organización del proyecto separando claramente:
+  - **Vista (HTML):** `public/index.html`
+  - **Presentación (CSS):** `public/css/styles.css`
+  - **Configuración y esquema de recursos:** `public/js/config.js`
+  - **Comunicación con el servidor (fetch):** `public/js/api.js`
+  - **Lógica de aplicación e interfaz:** `public/js/app.js` y `public/js/main.js`
+  - **Servidor estático y proxy HTTP:** `public/proxy.js`
+
+### Fase 2: Módulos de la Interfaz de Cliente
+
+| Módulo | Método HTTP | Descripción |
+| --- | --- | --- |
+| **Gestión de Aprendices** | `GET` | Listar en una tabla los aprendices registrados mostrando documento, nombre completo, ciudad y estado actual. |
+| **Registro de Aprendices** | `POST` | Formulario para inscribir nuevos aprendices validando que el número de documento no esté duplicado antes de enviar la petición. |
+| **Actualización de Estado** | `PATCH` | Acción por cada fila que permite alternar el estado del aprendiz entre **Activo** e **Inactivo**. |
+| **Eliminación de Registros** | `DELETE` | Permitir eliminar un aprendiz específico previa confirmación del usuario. |
+| **Oferta Académica** | `GET` | Visualizar los cursos y programas disponibles junto con su duración e intensidad horaria. |
+| **Proceso de Matrícula** | `POST` | Formulario con listas desplegables alimentadas dinámicamente desde las colecciones de aprendices y cursos para registrar nuevas matrículas. |
+| **Historial de Notas** | `GET` | Mostrar el listado de calificaciones y observaciones, resaltando visualmente aquellas notas inferiores a `3.0`. |
+
+### Fase 3: Manejo de Protocolo y Códigos de Respuesta
+
+- **Retroalimentación visual:** Mostrar mensajes dinámicos en la interfaz indicando el resultado de cada operación según el código HTTP devuelto por el servidor (`200 OK` al consultar o actualizar, `201 Created` al registrar nuevos datos).
+- **Simulación y captura de errores:** Incluir una prueba controlada hacia un recurso inexistente (por ejemplo, consultar un ID que no existe) para capturar el código `404 Not Found` y presentar una alerta amigable sin que la aplicación se bloquee.
+
+---
+
+## 4. Estructura del Proyecto
 
 ```text
-├── public/                 # Frontend y servidor proxy
+├── .gitignore
+├── README.md
+├── public/                 # Capa de Cliente (Frontend) y servidor proxy
 │   ├── css/
-│   │   └── styles.css
+│   │   └── styles.css      # Hoja de estilos
 │   ├── js/
-│   │   ├── api.js
-│   │   ├── app.js
-│   │   ├── config.js
-│   │   └── main.js
-│   ├── index.html
-│   └── proxy.js            # Servidor estático + proxy HTTP hacia la API
+│   │   ├── api.js          # Módulo dedicado exclusivamente a peticiones fetch
+│   │   ├── app.js          # Lógica de UI, tablas, formularios y alertas
+│   │   ├── config.js       # Configuración de API_BASE_URL y recursos
+│   │   └── main.js         # Punto de entrada e inicialización de eventos
+│   ├── index.html          # Estructura HTML principal
+│   └── proxy.js            # Servidor estático (puerto 8080) + proxy /api -> :3000
 └── servidor/               # API REST simulada con json-server
-    ├── message.json        # Datos de prueba
+    ├── message.json        # Capa de persistencia (6 colecciones)
     ├── package.json
     └── package-lock.json
 ```
 
-## Requisitos
+---
+
+## 5. Requisitos y Ejecución
+
+### Requisitos
 
 - [Node.js](https://nodejs.org/) instalado
-
-## Cómo ejecutar el proyecto
 
 ### 1. Iniciar el servidor API (`servidor/`)
 
@@ -35,9 +94,9 @@ npm install
 npm start
 ```
 
-Esto inicia `json-server` con `message.json` en `http://localhost:3000`.
+Esto inicia `json-server` con `message.json` en `http://localhost:3000` en primer plano para monitorear las solicitudes en consola.
 
-### 2. Iniciar el frontend y proxy (`public/`)
+### 2. Iniciar el cliente y proxy (`public/`)
 
 En otra terminal, desde la raíz del proyecto:
 
@@ -45,6 +104,21 @@ En otra terminal, desde la raíz del proyecto:
 node public/proxy.js
 ```
 
-Luego abre en tu navegador: `http://localhost:8080`
+Luego abre en el navegador: `http://localhost:8080`
 
 > El proxy sirve los archivos estáticos de `public/` y redirige las peticiones `/api/*` hacia `http://localhost:3000` (configurable mediante las variables de entorno `PORT`, `API_HOST` y `API_PORT`).
+
+---
+
+## 6. Entregables y Criterios de Evaluación
+
+- **Desacoplamiento:** Cumplimiento estricto de la separación entre presentación (`styles.css`), lógica de interfaz (`app.js`, `main.js`, `config.js`) y consumo de servicios (`api.js`).
+- **Funcionamiento integral:** Evidencia mediante capturas de pantalla de la ejecución simultánea entre la capa de cliente en el navegador y los registros de actividad (logs) en la consola del servidor.
+
+  > *Espacio reservado para adjuntar capturas de pantalla de ejecución simultánea (cliente en navegador + consola de `json-server`).*
+
+- **Persistencia verificada:** Demostración de que los registros creados, modificados o eliminados desde la interfaz web se reflejan correctamente en el archivo `servidor/message.json` alojado en el repositorio.
+- **Entrega en Repositorio Git:**
+  - Historial de commits descriptivos que evidencian el progreso incremental.
+  - Archivo `.gitignore` adecuado (excluyendo `node_modules/`, `.env`, logs, etc.).
+  - Archivo `README.md` con las instrucciones para levantar el servidor de pruebas y ejecutar el cliente.
