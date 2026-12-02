@@ -163,7 +163,15 @@ function proxyToApi(req, res) {
 
 
 function serveStaticFile(req, res) {
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Solicitud inválida');
+    return;
+  }
+
   const relativePath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const safePath = path.normalize(path.join(PUBLIC_DIR, relativePath));
 
