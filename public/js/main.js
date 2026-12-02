@@ -7,6 +7,7 @@ const tituloRecurso = document.getElementById('titulo-recurso');
 const contadorRegistros = document.getElementById('contador-registros');
 const filtroBusqueda = document.getElementById('filtro-busqueda');
 const btnNuevo = document.getElementById('btn-nuevo');
+const btnProbar404 = document.getElementById('btn-probar-404');
 const alertaGlobal = document.getElementById('alerta');
 
 const tablaCabecera = document.getElementById('tabla-cabecera');
@@ -119,7 +120,7 @@ function esEstadoPositivo(valor) {
   return ['activo', 'disponible', 'matriculado', 'en curso', 'finalizado'].includes(normalizado);
 }
 
-async function cargarDatosRecurso() {
+async function cargarDatosRecurso(mostrarEstadoHttp = true) {
   const config = RECURSOS_CONFIG[recursoActual];
   tituloRecurso.textContent = config.titulo;
   btnNuevo.textContent = `+ Nuevo ${config.singular}`;
@@ -129,10 +130,14 @@ async function cargarDatosRecurso() {
   const recursosACargar = Array.from(new Set([recursoActual, ...(config.relaciones || [])]));
 
   try {
+    let estadoPrincipal = null;
     const resultados = await Promise.all(
       recursosACargar.map(async (recurso) => {
-        const datos = await api.obtenerTodos(recurso);
-        return { recurso, datos: Array.isArray(datos) ? datos : [] };
+        const { data, status, statusText } = await api.obtenerTodos(recurso);
+        if (recurso === recursoActual) {
+          estadoPrincipal = { status, statusText };
+        }
+        return { recurso, datos: Array.isArray(data) ? data : [] };
       })
     );
 
@@ -141,6 +146,13 @@ async function cargarDatosRecurso() {
     });
 
     renderizarTabla();
+
+    if (mostrarEstadoHttp && estadoPrincipal) {
+      mostrarAlerta(
+        `Consulta exitosa (${estadoPrincipal.status} ${estadoPrincipal.statusText}): ${config.titulo} cargados.`,
+        'success'
+      );
+    }
   } catch (error) {
     datosCache[recursoActual] = [];
     tablaCabecera.innerHTML = '';
@@ -186,6 +198,9 @@ function renderizarTabla() {
 
   tablaCuerpo.innerHTML = filtrados
     .map((registro) => {
+      const esNotaBaja =
+        recursoActual === 'calificaciones' && Number(registro.nota) < 3.0;
+
       const celdas = config.campos
         .map((campo) => {
           const texto = obtenerValorLegible(campo, registro);
@@ -197,16 +212,28 @@ function renderizarTabla() {
             return `<td><span class="badge ${claseBadge}">${escaparHTML(texto)}</span></td>`;
           }
 
+          if (recursoActual === 'calificaciones' && campo.nombre === 'nota' && esNotaBaja) {
+            return `<td><span class="badge badge-danger">${escaparHTML(texto)} (Menor a 3.0)</span></td>`;
+          }
+
           return `<td>${escaparHTML(texto)}</td>`;
         })
         .join('');
 
       const idSeguro = escaparHTML(String(registro.id));
+      const botonEstado =
+        recursoActual === 'aprendices'
+          ? `<button type="button" class="btn btn-secondary btn-sm" data-accion="toggle-estado" data-id="${idSeguro}">
+               ${registro.estado === 'Activo' ? 'Desactivar' : 'Activar'}
+             </button>`
+          : '';
+
       return `
-        <tr>
+        <tr${esNotaBaja ? ' class="row-nota-baja"' : ''}>
           ${celdas}
           <td>
             <div class="table-actions">
+              ${botonEstado}
               <button type="button" class="btn btn-secondary btn-sm" data-accion="editar" data-id="${idSeguro}">
                 Editar
               </button>
@@ -393,6 +420,23 @@ function obtenerYValidarDatosFormulario() {
     payload[campo.nombre] = valorCrudo;
   }
 
+  if (recursoActual === 'aprendices' && payload.documento) {
+    const docNormalizado = normalizarTexto(payload.documento);
+    const duplicado = (datosCache.aprendices || []).some(
+      (item) =>
+        normalizarTexto(item.documento) === docNormalizado &&
+        String(item.id) !== String(registroEditandoId)
+    );
+
+    if (duplicado) {
+      const controlDoc = document.getElementById('campo-documento');
+      if (controlDoc) controlDoc.focus();
+      return {
+        error: `Ya existe un aprendiz registrado con el documento "${payload.documento}".`,
+      };
+    }
+  }
+
   return { payload };
 }
 
@@ -410,19 +454,16 @@ formRecurso.addEventListener('submit', async (e) => {
 
   try {
     const esEdicion = registroEditandoId !== null;
-
-    if (esEdicion) {
-      await api.actualizar(recursoActual, registroEditandoId, payload);
-    } else {
-      await api.crear(recursoActual, payload);
-    }
+    const resultado = esEdicion
+      ? await api.actualizar(recursoActual, registroEditandoId, payload)
+      : await api.crear(recursoActual, payload);
 
     cerrarModal();
-    await cargarDatosRecurso();
+    await cargarDatosRecurso(false);
     mostrarAlerta(
       esEdicion
-        ? 'Registro actualizado correctamente.'
-        : 'Registro creado correctamente.',
+        ? `Registro actualizado correctamente (${resultado.status} ${resultado.statusText}).`
+        : `Registro creado correctamente (${resultado.status} ${resultado.statusText}).`,
       'success'
     );
   } catch (err) {
@@ -462,6 +503,23 @@ tablaCuerpo.addEventListener('click', async (e) => {
     return;
   }
 
+  if (accion === 'toggle-estado' && recursoActual === 'aprendices') {
+    const nuevoEstado = registro.estado === 'Activo' ? 'Inactivo' : 'Activo';
+    try {
+      const resultado = await api.actualizar(recursoActual, registro.id, {
+        estado: nuevoEstado,
+      });
+      await cargarDatosRecurso(false);
+      mostrarAlerta(
+        `Estado del aprendiz actualizado a "${nuevoEstado}" (${resultado.status} ${resultado.statusText}).`,
+        'success'
+      );
+    } catch (err) {
+      mostrarAlerta(err.message || 'No se pudo actualizar el estado.', 'error');
+    }
+    return;
+  }
+
   if (accion === 'eliminar') {
     const config = RECURSOS_CONFIG[recursoActual];
     const confirmado = confirm(
@@ -470,9 +528,12 @@ tablaCuerpo.addEventListener('click', async (e) => {
     if (!confirmado) return;
 
     try {
-      await api.eliminar(recursoActual, registro.id);
-      await cargarDatosRecurso();
-      mostrarAlerta('Registro eliminado correctamente.', 'success');
+      const resultado = await api.eliminar(recursoActual, registro.id);
+      await cargarDatosRecurso(false);
+      mostrarAlerta(
+        `Registro eliminado correctamente (${resultado.status} ${resultado.statusText}).`,
+        'success'
+      );
     } catch (err) {
       mostrarAlerta(err.message || 'No se pudo eliminar el registro.', 'error');
     }
@@ -481,6 +542,19 @@ tablaCuerpo.addEventListener('click', async (e) => {
 
 filtroBusqueda.addEventListener('input', renderizarTabla);
 btnNuevo.addEventListener('click', () => abrirModal(null));
+if (btnProbar404) {
+  btnProbar404.addEventListener('click', async () => {
+    try {
+      await api.obtenerPorId(recursoActual, 'id-inexistente-404');
+    } catch (err) {
+      const codigo = err.status ? `${err.status} ${err.statusText || 'Not Found'}`.trim() : 'Error';
+      mostrarAlerta(
+        `Prueba controlada (${codigo}): el recurso solicitado no existe en el servidor.`,
+        'error'
+      );
+    }
+  });
+}
 btnCerrarModal.addEventListener('click', cerrarModal);
 btnCancelarModal.addEventListener('click', cerrarModal);
 

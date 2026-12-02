@@ -415,6 +415,23 @@ textarea:focus {
   background: #94a3b8;
 }
 
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge-danger::before {
+  background: var(--danger);
+}
+
+.row-nota-baja {
+  background: #fef2f2;
+}
+
+.row-nota-baja:hover {
+  background: #fee2e2;
+}
+
 .empty-state {
   text-align: center;
   padding: 3rem 1.25rem;

@@ -132,6 +132,9 @@ Luego abre en el navegador: `http://localhost:8080`
   #### Calificaciones
   ![Calificaciones](docs/capturas/05-calificaciones.png)
 
+  #### Prueba controlada de error (`404 Not Found`) y resaltado de nota `< 3.0`
+  ![Prueba 404](docs/capturas/06-prueba-404.png)
+
   #### Consola del servidor (`json-server` en puerto `3000`)
   ```text
   > node@1.0.0 start

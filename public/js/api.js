@@ -10,16 +10,38 @@ const api = {
       ...opciones,
     });
 
-    if (!respuesta.ok) {
-      throw new Error(`Error ${respuesta.status} al comunicarse con ${url}.`);
+    const texto = await respuesta.text();
+    let data = null;
+    if (texto) {
+      try {
+        data = JSON.parse(texto);
+      } catch {
+        data = texto;
+      }
     }
 
-    const texto = await respuesta.text();
-    return texto ? JSON.parse(texto) : null;
+    if (!respuesta.ok) {
+      const error = new Error(
+        `Error ${respuesta.status} ${respuesta.statusText || ''} al comunicarse con ${url}.`.trim()
+      );
+      error.status = respuesta.status;
+      error.statusText = respuesta.statusText;
+      throw error;
+    }
+
+    return {
+      data,
+      status: respuesta.status,
+      statusText: respuesta.statusText || 'OK',
+    };
   },
 
   obtenerTodos(recurso) {
     return this.solicitar(recurso);
+  },
+
+  obtenerPorId(recurso, id) {
+    return this.solicitar(`${recurso}/${encodeURIComponent(id)}`);
   },
 
   crear(recurso, datos) {
