@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión Académica</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-content">
+      <div>
+        <h1>Sistema de Gestión Académica</h1>
+        <p>Administra programas, aprendices, instructores, cursos, matrículas y calificaciones.</p>
+      </div>
+    </div>
+
+    <nav class="container nav-menu" id="menu-recursos" aria-label="Recursos del sistema">
+      <button type="button" class="nav-btn active" data-recurso="programas">Programas</button>
+      <button type="button" class="nav-btn" data-recurso="aprendices">Aprendices</button>
+      <button type="button" class="nav-btn" data-recurso="instructores">Instructores</button>
+      <button type="button" class="nav-btn" data-recurso="cursos">Cursos</button>
+      <button type="button" class="nav-btn" data-recurso="matriculas">Matrículas</button>
+      <button type="button" class="nav-btn" data-recurso="calificaciones">Calificaciones</button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <section class="card toolbar-card">
+      <div class="toolbar-top">
+        <div>
+          <h2 id="titulo-recurso">Programas</h2>
+          <p id="contador-registros" class="results-text">Cargando registros...</p>
+        </div>
+
+        <div class="toolbar-actions">
+          <input
+            type="search"
+            id="filtro-busqueda"
+            class="search-input"
+            placeholder="Buscar en la tabla..."
+            aria-label="Buscar registros"
+          />
+          <button type="button" id="btn-nuevo" class="btn btn-primary">
+            + Nuevo registro
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="alerta" class="alert" role="status" aria-live="polite" hidden></div>
+
+    <section class="card table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="tabla-datos">
+          <thead id="tabla-cabecera"></thead>
+          <tbody id="tabla-cuerpo"></tbody>
+        </table>
+      </div>
+
+      <div id="estado-vacio" class="empty-state" hidden></div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal"
+    >
+      <div class="modal-header">
+        <h2 id="titulo-modal">Nuevo registro</h2>
+        <button
+          type="button"
+          id="btn-cerrar-modal"
+          class="btn-close"
+          aria-label="Cerrar ventana"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div id="alerta-modal" class="alert" role="alert" hidden></div>
+
+      <form id="recurso-form" class="form" autocomplete="off" novalidate>
+        <div id="campos-formulario" class="form-fields"></div>
+
+        <div class="form-actions modal-footer">
+          <button type="button" id="btn-cancelar-modal" class="btn btn-secondary">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-guardar" class="btn btn-primary">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
