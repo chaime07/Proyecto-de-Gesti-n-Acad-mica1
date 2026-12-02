@@ -396,6 +396,24 @@ function obtenerYValidarDatosFormulario() {
       return { error: `Ingresa un correo electrónico válido en "${campo.etiqueta}".` };
     }
 
+    if (campo.nombre === 'documento' && !/^\d{5,15}$/.test(valorCrudo)) {
+      control.focus();
+      return { error: 'El documento debe contener solo números (entre 5 y 15 dígitos).' };
+    }
+
+    if (campo.nombre === 'telefono' && !/^\d{7,15}$/.test(valorCrudo)) {
+      control.focus();
+      return { error: 'El teléfono debe contener solo números (entre 7 y 15 dígitos).' };
+    }
+
+    if (campo.nombre === 'fechaNacimiento') {
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (valorCrudo > hoy) {
+        control.focus();
+        return { error: 'La fecha de nacimiento no puede ser futura.' };
+      }
+    }
+
     if (campo.tipo === 'number') {
       const numero = Number(valorCrudo);
       if (Number.isNaN(numero)) {
@@ -413,6 +431,11 @@ function obtenerYValidarDatosFormulario() {
         return { error: `El campo "${campo.etiqueta}" debe ser mayor o igual a ${campo.min}.` };
       }
 
+      if (campo.nombre !== 'nota' && campo.max !== undefined && numero > campo.max) {
+        control.focus();
+        return { error: `El campo "${campo.etiqueta}" debe ser menor o igual a ${campo.max}.` };
+      }
+
       payload[campo.nombre] = numero;
       continue;
     }
@@ -420,19 +443,26 @@ function obtenerYValidarDatosFormulario() {
     payload[campo.nombre] = valorCrudo;
   }
 
-  if (recursoActual === 'aprendices' && payload.documento) {
-    const docNormalizado = normalizarTexto(payload.documento);
-    const duplicado = (datosCache.aprendices || []).some(
+  const reglasUnicidad = {
+    aprendices: { campo: 'documento', mensaje: 'un aprendiz con el documento' },
+    instructores: { campo: 'documento', mensaje: 'un instructor con el documento' },
+    programas: { campo: 'codigo', mensaje: 'un programa con el código' },
+  };
+
+  const reglaUnica = reglasUnicidad[recursoActual];
+  if (reglaUnica && payload[reglaUnica.campo]) {
+    const valorNormalizado = normalizarTexto(payload[reglaUnica.campo]);
+    const duplicado = (datosCache[recursoActual] || []).some(
       (item) =>
-        normalizarTexto(item.documento) === docNormalizado &&
+        normalizarTexto(item[reglaUnica.campo]) === valorNormalizado &&
         String(item.id) !== String(registroEditandoId)
     );
 
     if (duplicado) {
-      const controlDoc = document.getElementById('campo-documento');
-      if (controlDoc) controlDoc.focus();
+      const controlUnico = document.getElementById(`campo-${reglaUnica.campo}`);
+      if (controlUnico) controlUnico.focus();
       return {
-        error: `Ya existe un aprendiz registrado con el documento "${payload.documento}".`,
+        error: `Ya existe ${reglaUnica.mensaje} "${payload[reglaUnica.campo]}".`,
       };
     }
   }
