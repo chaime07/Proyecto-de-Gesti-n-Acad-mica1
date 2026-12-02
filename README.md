@@ -115,7 +115,39 @@ Luego abre en el navegador: `http://localhost:8080`
 - **Desacoplamiento:** Cumplimiento estricto de la separación entre presentación (`styles.css`), lógica de interfaz (`app.js`, `main.js`, `config.js`) y consumo de servicios (`api.js`).
 - **Funcionamiento integral:** Evidencia mediante capturas de pantalla de la ejecución simultánea entre la capa de cliente en el navegador y los registros de actividad (logs) en la consola del servidor.
 
-  > *Espacio reservado para adjuntar capturas de pantalla de ejecución simultánea (cliente en navegador + consola de `json-server`).*
+  ### Capturas de pantalla del sistema en ejecución
+
+  #### Programas (Oferta Académica)
+  ![Programas](docs/capturas/01-programas.png)
+
+  #### Aprendices
+  ![Aprendices](docs/capturas/02-aprendices.png)
+
+  #### Cursos
+  ![Cursos](docs/capturas/03-cursos.png)
+
+  #### Matrículas
+  ![Matrículas](docs/capturas/04-matriculas.png)
+
+  #### Calificaciones
+  ![Calificaciones](docs/capturas/05-calificaciones.png)
+
+  #### Consola del servidor (`json-server` en puerto `3000`)
+  ```text
+  > node@1.0.0 start
+  > json-server message.json
+
+  JSON Server started on PORT :3000
+  Watching message.json...
+
+  Endpoints:
+  http://localhost:3000/programas
+  http://localhost:3000/aprendices
+  http://localhost:3000/instructores
+  http://localhost:3000/cursos
+  http://localhost:3000/matriculas
+  http://localhost:3000/calificaciones
+  ```
 
 - **Persistencia verificada:** Demostración de que los registros creados, modificados o eliminados desde la interfaz web se reflejan correctamente en el archivo `servidor/message.json` alojado en el repositorio.
 - **Entrega en Repositorio Git:**
