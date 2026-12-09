@@ -65,6 +65,18 @@ const api = {
   },
 
   eliminar(recurso, id) {
+    return this.actualizar(recurso, id, {
+      deletedAt: new Date().toISOString(),
+    });
+  },
+
+  restaurar(recurso, id) {
+    return this.actualizar(recurso, id, {
+      deletedAt: null,
+    });
+  },
+
+  eliminarPermanente(recurso, id) {
     return this.solicitar(`${recurso}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });

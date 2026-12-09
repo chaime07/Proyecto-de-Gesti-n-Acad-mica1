@@ -13,10 +13,22 @@
         <h1>Sistema de Gestión Académica</h1>
         <p>Administra programas, aprendices, instructores, cursos, matrículas y calificaciones.</p>
       </div>
+      <button
+        type="button"
+        id="btn-menu-movil"
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="menu-recursos"
+        aria-label="Abrir menú de navegación"
+      >
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
     </div>
 
     <nav class="container nav-menu" id="menu-recursos" aria-label="Recursos del sistema">
-      <button type="button" class="nav-btn active" data-recurso="programas">Programas</button>
+      <button type="button" class="nav-btn active" data-recurso="programas" aria-current="page">Programas</button>
       <button type="button" class="nav-btn" data-recurso="aprendices">Aprendices</button>
       <button type="button" class="nav-btn" data-recurso="instructores">Instructores</button>
       <button type="button" class="nav-btn" data-recurso="cursos">Cursos</button>
@@ -38,9 +50,13 @@
             type="search"
             id="filtro-busqueda"
             class="search-input"
+            maxlength="80"
             placeholder="Buscar en la tabla..."
             aria-label="Buscar registros"
           />
+          <button type="button" id="btn-papelera" class="btn btn-secondary" aria-pressed="false">
+            Papelera (0)
+          </button>
           <button type="button" id="btn-probar-404" class="btn btn-secondary">
             Probar 404
           </button>
@@ -51,7 +67,16 @@
       </div>
     </section>
 
-    <div id="alerta" class="alert" role="status" aria-live="polite" hidden></div>
+    <div id="alerta" class="toast" role="status" aria-live="polite" hidden>
+      <span id="alerta-icono" class="toast-icon" aria-hidden="true"></span>
+      <div class="toast-body">
+        <strong id="alerta-titulo" class="toast-title"></strong>
+        <p id="alerta-mensaje" class="toast-message"></p>
+      </div>
+      <button type="button" id="btn-cerrar-alerta" class="toast-close" aria-label="Cerrar notificación">
+        &times;
+      </button>
+    </div>
 
     <section class="card table-card">
       <div class="table-responsive">
@@ -98,6 +123,37 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="confirm-backdrop" class="modal-backdrop" hidden>
+    <div
+      class="modal modal-confirm"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-titulo"
+      aria-describedby="confirm-mensaje"
+    >
+      <div class="confirm-header">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </span>
+        <div>
+          <h2 id="confirm-titulo">Confirmar acción</h2>
+          <p id="confirm-mensaje" class="confirm-message"></p>
+        </div>
+      </div>
+
+      <div class="form-actions modal-footer">
+        <button type="button" id="btn-confirm-cancelar" class="btn btn-secondary">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirm-aceptar" class="btn btn-danger">
+          Confirmar
+        </button>
+      </div>
     </div>
   </div>
 
