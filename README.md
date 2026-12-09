@@ -42,18 +42,27 @@ La interfaz visual y la lógica de consumo están construidas de manera independ
 
 | Módulo | Método HTTP | Descripción |
 | --- | --- | --- |
-| **Gestión de Aprendices** | `GET` | Listar en una tabla los aprendices registrados mostrando documento, nombre completo, ciudad y estado actual. |
-| **Registro de Aprendices** | `POST` | Formulario para inscribir nuevos aprendices validando que el número de documento no esté duplicado antes de enviar la petición. |
-| **Actualización de Estado** | `PATCH` | Acción por cada fila que permite alternar el estado del aprendiz entre **Activo** e **Inactivo**. |
-| **Eliminación de Registros** | `DELETE` | Permitir eliminar un aprendiz específico previa confirmación del usuario. |
-| **Oferta Académica** | `GET` | Visualizar los cursos y programas disponibles junto con su duración e intensidad horaria. |
-| **Proceso de Matrícula** | `POST` | Formulario con listas desplegables alimentadas dinámicamente desde las colecciones de aprendices y cursos para registrar nuevas matrículas. |
-| **Historial de Notas** | `GET` | Mostrar el listado de calificaciones y observaciones, resaltando visualmente aquellas notas inferiores a `3.0`. |
+| **Resumen General** | `GET` | Vista consolidada con tarjetas KPI de los 6 módulos, indicadores clave, accesos rápidos y modal de detalle completo al abrir cada tarjeta. |
+| **Gestión de Programas** | `GET` / `POST` / `PATCH` | Listar, crear y editar programas académicos con código único, nivel, duración (`1`–`60` meses) y estado activo/inactivo. |
+| **Gestión de Aprendices** | `GET` / `POST` / `PATCH` | Listar en tabla (o cards en móvil) los aprendices con tipo de documento (`CC`, `TI`, `CE`, `Pasaporte`, `PEP`), documento, nombre completo, ciudad y estado visible (`Activo` / `Inactivo`). |
+| **Gestión de Instructores** | `GET` / `POST` / `PATCH` | Administrar instructores con tipo de documento, documento único, especialidad y estado activo/inactivo. |
+| **Oferta Académica (Cursos)** | `GET` / `POST` / `PATCH` | Visualizar cursos con intensidad horaria, instructor asignado, estado y descripción con límite de `250` caracteres y botón `Ver más` / `Ver menos` cuando supera `55` caracteres. |
+| **Proceso de Matrícula** | `POST` / `PATCH` | Formulario con listas desplegables alimentadas dinámicamente desde aprendices y cursos para registrar y actualizar matrículas (`Matriculado`, `Finalizado`, `Retirado`). |
+| **Historial de Notas** | `GET` / `POST` / `PATCH` | Mostrar calificaciones (`0` a `5`) y observaciones, resaltando visualmente aquellas notas inferiores a `3.0`. |
+| **Papelera y Soft Delete** | `PATCH` / `DELETE` | Envío lógico a papelera (`deletedAt`), restauración y eliminación definitiva sujeta a reglas de integridad referencial. |
 
-### Fase 3: Manejo de Protocolo y Códigos de Respuesta
+### Fase 3: Manejo de Protocolo, Validaciones y Experiencia de Usuario
 
-- **Retroalimentación visual:** Mostrar mensajes dinámicos en la interfaz indicando el resultado de cada operación según el código HTTP devuelto por el servidor (`200 OK` al consultar o actualizar, `201 Created` al registrar nuevos datos).
-- **Simulación y captura de errores:** Incluir una prueba controlada hacia un recurso inexistente (por ejemplo, consultar un ID que no existe) para capturar el código `404 Not Found` y presentar una alerta amigable sin que la aplicación se bloquee.
+- **Notificaciones Toast y Confirmación:** Notificaciones Toast flotantes para operaciones de escritura, errores y pruebas `404` (sin interrumpir la navegación entre pestañas), y modal de confirmación personalizado en reemplazo de `confirm()` nativo.
+- **Simulación y captura de errores:** Prueba controlada (`Probar 404`) hacia un recurso inexistente para capturar `404 Not Found` y mostrar una alerta amigable sin bloquear la aplicación.
+- **Protección contra eliminación e integridad referencial:**
+  - No se permite eliminar registros activos (primero deben inactivarse/finalizarse/retirarse).
+  - Se bloquea mover a papelera o eliminar definitivamente registros con dependencias activas (instructores con cursos, aprendices o cursos con matrículas, matrículas con calificaciones, o calificaciones vinculadas a matrículas activas/finalizadas).
+- **Validaciones de formulario:**
+  - Campos `Documento` y `Teléfono` restringidos exclusivamente a dígitos (`5`–`15` y `7`–`15` caracteres).
+  - Límites `maxLength` en todos los campos de texto y numéricos (`Duración`, `Horas`, `Nota`), con contador en tiempo real para áreas de texto (`Descripción`, `Observación`).
+  - Validación de unicidad en documento de aprendices/instructores y código de programas.
+- **Diseño responsivo:** Menú hamburguesa como lista desplegable vertical en pantallas `<= 768px`, tablas transformadas en **cards** apiladas en móvil, botones de acción ampliados y columna `Acciones` fija (`sticky`) en escritorio.
 
 ---
 
@@ -134,6 +143,15 @@ Luego abre en el navegador: `http://localhost:8080`
 
   #### Prueba controlada de error (`404 Not Found`) y resaltado de nota `< 3.0`
   ![Prueba 404](docs/capturas/06-prueba-404.png)
+
+  #### Resumen General del Sistema
+  ![Resumen General](docs/capturas/07-resumen-general.png)
+
+  #### Detalle completo al abrir una card de Resumen
+  ![Detalle de Resumen](docs/capturas/08-resumen-detalle.png)
+
+  #### Diseño responsivo (menú hamburguesa desplegable y cards en móvil)
+  ![Diseño Responsivo](docs/capturas/09-responsive-cards.png)
 
   #### Consola del servidor (`json-server` en puerto `3000`)
   ```text
