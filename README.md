@@ -31,12 +31,12 @@ La interfaz visual y la lógica de consumo están construidas de manera independ
 
 - **Ejecución del servidor:** Iniciar `json-server` en modo de primer plano apuntando al archivo `servidor/message.json` en el puerto `3000` para monitorear en consola cada solicitud entrante.
 - **Estructura modular:** Organización del proyecto separando claramente:
-  - **Vista (HTML):** `public/index.html`
-  - **Presentación (CSS):** `public/css/styles.css`
-  - **Configuración y esquema de recursos:** `public/js/config.js`
-  - **Comunicación con el servidor (fetch):** `public/js/api.js`
-  - **Lógica de aplicación e interfaz:** `public/js/app.js` y `public/js/main.js`
-  - **Servidor estático y proxy HTTP:** `public/proxy.js`
+  - **Vista (HTML):** `public/index.html` (estructura principal, navbar responsivo con menú hamburguesa, vista de resumen general y modales de formulario, confirmación y detalle)
+  - **Presentación (CSS):** `public/css/styles.css` (diseño moderno, toasts flotantes, cards en móvil y columna `Acciones` fija en escritorio)
+  - **Configuración y esquema de recursos:** `public/js/config.js` (`API_BASE_URL`, esquemas de campos, límites `maxLength` y validaciones)
+  - **Comunicación con el servidor (`fetch`):** `public/js/api.js` (operaciones `GET`, `POST`, `PATCH`, `DELETE`, soft delete y restauración)
+  - **Lógica de aplicación e interfaz:** `public/js/main.js` (tablas/cards, resumen general, integridad referencial, validaciones y eventos)
+  - **Servidor estático y proxy HTTP:** `public/proxy.js` (servidor estático en `:8080`, proxy `/api` → `:3000`, rate limiting, límite de payload, timeout y manejo de URLs malformadas)
 
 ### Fase 2: Módulos de la Interfaz de Cliente
 
@@ -71,14 +71,15 @@ La interfaz visual y la lógica de consumo están construidas de manera independ
 ```text
 ├── .gitignore
 ├── README.md
+├── docs/
+│   └── capturas/           # Capturas de pantalla de la aplicación (01 a 09)
 ├── public/                 # Capa de Cliente (Frontend) y servidor proxy
 │   ├── css/
-│   │   └── styles.css      # Hoja de estilos
+│   │   └── styles.css      # Hoja de estilos y diseño responsivo (cards y menú móvil)
 │   ├── js/
-│   │   ├── api.js          # Módulo dedicado exclusivamente a peticiones fetch
-│   │   ├── app.js          # Lógica de UI, tablas, formularios y alertas
-│   │   ├── config.js       # Configuración de API_BASE_URL y recursos
-│   │   └── main.js         # Punto de entrada e inicialización de eventos
+│   │   ├── api.js          # Módulo dedicado exclusivamente a peticiones fetch y soft delete
+│   │   ├── config.js       # Configuración de API_BASE_URL, campos y límites
+│   │   └── main.js         # Lógica de UI, resumen, validaciones e integridad referencial
 │   ├── index.html          # Estructura HTML principal
 │   └── proxy.js            # Servidor estático (puerto 8080) + proxy /api -> :3000
 └── servidor/               # API REST simulada con json-server
@@ -121,7 +122,7 @@ Luego abre en el navegador: `http://localhost:8080`
 
 ## 6. Entregables y Criterios de Evaluación
 
-- **Desacoplamiento:** Cumplimiento estricto de la separación entre presentación (`styles.css`), lógica de interfaz (`app.js`, `main.js`, `config.js`) y consumo de servicios (`api.js`).
+- **Desacoplamiento:** Cumplimiento estricto de la separación entre presentación (`styles.css`), configuración (`config.js`), lógica de interfaz (`main.js`), consumo de servicios (`api.js`) y proxy HTTP (`proxy.js`).
 - **Funcionamiento integral:** Evidencia mediante capturas de pantalla de la ejecución simultánea entre la capa de cliente en el navegador y los registros de actividad (logs) en la consola del servidor.
 
   ### Capturas de pantalla del sistema en ejecución
