@@ -201,12 +201,29 @@ function estaEliminado(registro) {
   return Boolean(registro && registro.deletedAt);
 }
 
-function obtenerFechaLocalHoy() {
-  const ahora = new Date();
-  const anio = ahora.getFullYear();
-  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
-  const dia = String(ahora.getDate()).padStart(2, '0');
+function formatearFechaLocalISO(fecha) {
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
   return `${anio}-${mes}-${dia}`;
+}
+
+function obtenerFechaLocalHoy() {
+  return formatearFechaLocalISO(new Date());
+}
+
+function obtenerFechaMaximaNacimiento(edadMinima = 4) {
+  const ahora = new Date();
+  const mesObjetivo = ahora.getMonth();
+  const fechaLimite = new Date(
+    ahora.getFullYear() - edadMinima,
+    mesObjetivo,
+    ahora.getDate()
+  );
+  if (fechaLimite.getMonth() !== mesObjetivo) {
+    fechaLimite.setDate(0);
+  }
+  return formatearFechaLocalISO(fechaLimite);
 }
 
 function formatearFechaEliminacion(iso) {
@@ -504,7 +521,7 @@ function construirFormulario(registro = null) {
       if (campo.step !== undefined) control.step = String(campo.step);
       if (campo.nombre === 'fechaNacimiento') {
         control.min = '1900-01-01';
-        control.max = obtenerFechaLocalHoy();
+        control.max = obtenerFechaMaximaNacimiento(4);
       }
       control.value = valorInicial;
     }
@@ -620,6 +637,7 @@ function obtenerYValidarDatosFormulario() {
 
     if (campo.nombre === 'fechaNacimiento') {
       const hoy = obtenerFechaLocalHoy();
+      const fechaMaxima = obtenerFechaMaximaNacimiento(4);
       if (valorCrudo < '1900-01-01') {
         control.focus();
         return { error: 'La fecha de nacimiento debe ser posterior a 1900.' };
@@ -627,6 +645,10 @@ function obtenerYValidarDatosFormulario() {
       if (valorCrudo > hoy) {
         control.focus();
         return { error: 'La fecha de nacimiento no puede ser futura.' };
+      }
+      if (valorCrudo > fechaMaxima) {
+        control.focus();
+        return { error: 'La fecha de nacimiento mínima aceptada es de 4 años de edad.' };
       }
     }
 

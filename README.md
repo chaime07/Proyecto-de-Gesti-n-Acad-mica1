@@ -62,6 +62,7 @@ La interfaz visual y la lógica de consumo están construidas de manera independ
   - Campos `Documento` y `Teléfono` restringidos exclusivamente a dígitos (`5`–`15` y `7`–`15` caracteres).
   - Límites `maxLength` en todos los campos de texto y numéricos (`Duración`, `Horas`, `Nota`), con contador en tiempo real para áreas de texto (`Descripción`, `Observación`).
   - Validación de unicidad en documento de aprendices/instructores y código de programas.
+  - Validación de `Fecha de nacimiento` en aprendices con rango desde `1900-01-01` hasta una edad mínima de aceptación de **4 años**.
 - **Diseño responsivo:** Menú hamburguesa como lista desplegable vertical en pantallas `<= 768px`, tablas transformadas en **cards** apiladas en móvil, botones de acción ampliados y columna `Acciones` fija (`sticky`) en escritorio.
 
 ---
