@@ -62,6 +62,7 @@
   "aprendices": [
     {
       "id": "1",
+      "tipoDocumento": "CC",
       "documento": "1001234567",
       "nombres": "Juan David",
       "apellidos": "Pérez López",
@@ -73,6 +74,7 @@
     },
     {
       "id": "2",
+      "tipoDocumento": "CC",
       "documento": "1002345678",
       "nombres": "María Fernanda",
       "apellidos": "Gómez Ruiz",
@@ -84,6 +86,7 @@
     },
     {
       "id": "3",
+      "tipoDocumento": "TI",
       "documento": "1003456789",
       "nombres": "Andrés Felipe",
       "apellidos": "Rodríguez Díaz",
@@ -95,6 +98,7 @@
     },
     {
       "id": "4",
+      "tipoDocumento": "CC",
       "documento": "1004567890",
       "nombres": "Valentina",
       "apellidos": "Castro Morales",
@@ -106,6 +110,7 @@
     },
     {
       "id": "5",
+      "tipoDocumento": "CC",
       "documento": "1005678901",
       "nombres": "Santiago",
       "apellidos": "Vargas Mendoza",
@@ -117,6 +122,7 @@
     },
     {
       "id": "6",
+      "tipoDocumento": "TI",
       "documento": "1006789012",
       "nombres": "Camila Andrea",
       "apellidos": "Torres Silva",
@@ -128,6 +134,7 @@
     },
     {
       "id": "7",
+      "tipoDocumento": "CC",
       "documento": "1007890123",
       "nombres": "Mateo",
       "apellidos": "Herrera Quintero",
@@ -139,6 +146,7 @@
     },
     {
       "id": "8",
+      "tipoDocumento": "CE",
       "documento": "1008901234",
       "nombres": "Lucía",
       "apellidos": "Navarro Ortiz",
@@ -152,6 +160,7 @@
   "instructores": [
     {
       "id": "1",
+      "tipoDocumento": "CC",
       "documento": "12345678",
       "nombres": "Carlos",
       "apellidos": "Ramírez",
@@ -161,6 +170,7 @@
     },
     {
       "id": "2",
+      "tipoDocumento": "CC",
       "documento": "87654321",
       "nombres": "Laura",
       "apellidos": "Martínez",
@@ -170,6 +180,7 @@
     },
     {
       "id": "3",
+      "tipoDocumento": "CC",
       "documento": "23456789",
       "nombres": "Diego Alejandro",
       "apellidos": "Suárez",
@@ -179,6 +190,7 @@
     },
     {
       "id": "4",
+      "tipoDocumento": "CC",
       "documento": "34567890",
       "nombres": "Paula Jimena",
       "apellidos": "Rojas",
@@ -188,6 +200,7 @@
     },
     {
       "id": "5",
+      "tipoDocumento": "CE",
       "documento": "45678901",
       "nombres": "Fernando",
       "apellidos": "Mejía",
@@ -249,8 +262,8 @@
   "matriculas": [
     {
       "id": "1",
-      "aprendizId": 1,
-      "cursoId": 1,
+      "aprendizId": "1",
+      "cursoId": "1",
       "fechaMatricula": "2026-11-01",
       "estado": "Matriculado"
     },
@@ -298,9 +311,9 @@
     },
     {
       "id": "8",
-      "aprendizId": 7,
-      "cursoId": 2,
-      "fechaMatricula": "2026-11-08",
+      "aprendizId": "7",
+      "cursoId": "2",
+      "fechaMatricula": "2027-02-11",
       "estado": "Matriculado"
     }
   ],
