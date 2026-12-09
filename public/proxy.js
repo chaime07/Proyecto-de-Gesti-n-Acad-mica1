@@ -176,7 +176,7 @@ function serveStaticFile(req, res) {
   const safePath = path.normalize(path.join(PUBLIC_DIR, relativePath));
 
  
-  if (!safePath.startsWith(PUBLIC_DIR) || path.basename(safePath) === 'proxy.js') {
+  if (!(safePath === PUBLIC_DIR || safePath.startsWith(PUBLIC_DIR + path.sep)) || path.basename(safePath) === 'proxy.js') {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Acceso denegado');
     return;

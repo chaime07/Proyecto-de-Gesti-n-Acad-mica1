@@ -201,6 +201,14 @@ function estaEliminado(registro) {
   return Boolean(registro && registro.deletedAt);
 }
 
+function obtenerFechaLocalHoy() {
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+  const dia = String(ahora.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
 function formatearFechaEliminacion(iso) {
   if (!iso) return '-';
   const fecha = new Date(iso);
@@ -494,6 +502,10 @@ function construirFormulario(registro = null) {
       if (campo.min !== undefined) control.min = String(campo.min);
       if (campo.max !== undefined) control.max = String(campo.max);
       if (campo.step !== undefined) control.step = String(campo.step);
+      if (campo.nombre === 'fechaNacimiento') {
+        control.min = '1900-01-01';
+        control.max = obtenerFechaLocalHoy();
+      }
       control.value = valorInicial;
     }
 
@@ -607,7 +619,11 @@ function obtenerYValidarDatosFormulario() {
     }
 
     if (campo.nombre === 'fechaNacimiento') {
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = obtenerFechaLocalHoy();
+      if (valorCrudo < '1900-01-01') {
+        control.focus();
+        return { error: 'La fecha de nacimiento debe ser posterior a 1900.' };
+      }
       if (valorCrudo > hoy) {
         control.focus();
         return { error: 'La fecha de nacimiento no puede ser futura.' };
