@@ -24,9 +24,21 @@ const confirmMensaje = document.getElementById('confirm-mensaje');
 const btnConfirmCancelar = document.getElementById('btn-confirm-cancelar');
 const btnConfirmAceptar = document.getElementById('btn-confirm-aceptar');
 
+const detalleBackdrop = document.getElementById('detalle-backdrop');
+const detalleTitulo = document.getElementById('detalle-titulo');
+const detalleSubtitulo = document.getElementById('detalle-subtitulo');
+const detalleCuerpo = document.getElementById('detalle-cuerpo');
+const btnCerrarDetalle = document.getElementById('btn-cerrar-detalle');
+const btnDetalleCerrar = document.getElementById('btn-detalle-cerrar');
+const btnDetalleIr = document.getElementById('btn-detalle-ir');
+let detalleRecursoActual = null;
+
 const tablaCabecera = document.getElementById('tabla-cabecera');
 const tablaCuerpo = document.getElementById('tabla-cuerpo');
 const estadoVacio = document.getElementById('estado-vacio');
+const vistaToolbar = document.getElementById('vista-toolbar');
+const vistaTabla = document.getElementById('vista-tabla');
+const vistaResumen = document.getElementById('vista-resumen');
 
 const modalBackdrop = document.getElementById('modal-backdrop');
 const tituloModal = document.getElementById('titulo-modal');
@@ -199,7 +211,16 @@ function formatearFechaEliminacion(iso) {
   });
 }
 
-async function cargarDatosRecurso(mostrarEstadoHttp = true) {
+async function cargarDatosRecurso(mostrarEstadoHttp = false) {
+  if (recursoActual === 'resumen') {
+    await cargarResumenGeneral(mostrarEstadoHttp);
+    return;
+  }
+
+  if (vistaToolbar) vistaToolbar.hidden = false;
+  if (vistaTabla) vistaTabla.hidden = false;
+  if (vistaResumen) vistaResumen.hidden = true;
+
   const miSolicitud = ++solicitudCargaId;
   const config = RECURSOS_CONFIG[recursoActual];
   tituloRecurso.textContent = config.titulo;
@@ -716,8 +737,12 @@ menuRecursos.addEventListener('click', (e) => {
   alternarMenuMovil(false);
 
   const nuevoRecurso = boton.dataset.recurso;
-  if (!RECURSOS_CONFIG[nuevoRecurso] || nuevoRecurso === recursoActual) return;
+  if ((!RECURSOS_CONFIG[nuevoRecurso] && nuevoRecurso !== 'resumen') || nuevoRecurso === recursoActual) return;
 
+  cambiarPestana(nuevoRecurso);
+});
+
+function cambiarPestana(nuevoRecurso) {
   recursoActual = nuevoRecurso;
   mostrarPapelera = false;
   filtroBusqueda.value = '';
@@ -732,8 +757,308 @@ menuRecursos.addEventListener('click', (e) => {
     }
   });
 
-  cargarDatosRecurso();
+  cargarDatosRecurso(false);
+}
+
+async function cargarResumenGeneral(mostrarToast = false) {
+  const miSolicitud = ++solicitudCargaId;
+  if (vistaToolbar) vistaToolbar.hidden = true;
+  if (vistaTabla) vistaTabla.hidden = true;
+  if (vistaResumen) {
+    vistaResumen.hidden = false;
+    vistaResumen.innerHTML = '<section class="card"><p class="results-text">Cargando resumen general del sistema...</p></section>';
+  }
+
+  try {
+    const recursos = Object.keys(RECURSOS_CONFIG);
+    const resultados = await Promise.all(
+      recursos.map(async (recurso) => {
+        const { data } = await api.obtenerTodos(recurso);
+        return { recurso, datos: Array.isArray(data) ? data : [] };
+      })
+    );
+
+    if (miSolicitud !== solicitudCargaId) return;
+
+    resultados.forEach(({ recurso, datos }) => {
+      datosCache[recurso] = datos;
+    });
+
+    renderizarResumenGeneral();
+
+    if (mostrarToast) {
+      mostrarAlerta('Resumen general del sistema actualizado (200 OK).', 'success');
+    }
+  } catch (error) {
+    if (miSolicitud !== solicitudCargaId) return;
+    if (vistaResumen) {
+      vistaResumen.innerHTML = `<section class="card"><p class="results-text">No se pudo cargar el resumen general.</p></section>`;
+    }
+    mostrarAlerta(error.message || 'Error al cargar el resumen general.', 'error');
+  }
+}
+
+function renderizarResumenGeneral() {
+  if (!vistaResumen) return;
+
+  const activosDe = (recurso) => (datosCache[recurso] || []).filter((item) => !estaEliminado(item));
+  const eliminadosDe = (recurso) => (datosCache[recurso] || []).filter((item) => estaEliminado(item));
+
+  const programas = activosDe('programas');
+  const aprendices = activosDe('aprendices');
+  const instructores = activosDe('instructores');
+  const cursos = activosDe('cursos');
+  const matriculas = activosDe('matriculas');
+  const calificaciones = activosDe('calificaciones');
+
+  const programasActivos = programas.filter((p) => p.estado === true).length;
+  const aprendicesActivos = aprendices.filter((a) => a.estado === 'Activo').length;
+  const instructoresActivos = instructores.filter((i) => i.estado === true).length;
+
+  const cursosDisponibles = cursos.filter((c) => c.estado === 'Disponible').length;
+  const cursosEnCurso = cursos.filter((c) => c.estado === 'En curso').length;
+  const totalHorasCursos = cursos.reduce((acc, c) => acc + (Number(c.horas) || 0), 0);
+
+  const matriculasActivas = matriculas.filter((m) => m.estado === 'Matriculado').length;
+  const matriculasFinalizadas = matriculas.filter((m) => m.estado === 'Finalizado').length;
+  const matriculasRetiradas = matriculas.filter((m) => m.estado === 'Retirado').length;
+
+  const notasBajas = calificaciones.filter((cal) => Number(cal.nota) < 3.0).length;
+  const promedioNotas = calificaciones.length
+    ? (calificaciones.reduce((acc, cal) => acc + (Number(cal.nota) || 0), 0) / calificaciones.length).toFixed(2)
+    : '0.00';
+
+  const totalPapelera = Object.keys(RECURSOS_CONFIG).reduce(
+    (acc, rec) => acc + eliminadosDe(rec).length,
+    0
+  );
+
+  const conteoTiposDoc = [...aprendices, ...instructores].reduce((acc, persona) => {
+    const tipo = persona.tipoDocumento || 'CC';
+    acc[tipo] = (acc[tipo] || 0) + 1;
+    return acc;
+  }, {});
+
+  const tiposDocTexto = Object.entries(conteoTiposDoc)
+    .map(([tipo, cantidad]) => `${escaparHTML(tipo)}: ${cantidad}`)
+    .join(' · ') || 'Sin registros';
+
+  vistaResumen.innerHTML = `
+    <section class="card resumen-header">
+      <div>
+        <h2>Resumen general del sistema</h2>
+        <p class="results-text">Panorama consolidado de programas, usuarios, oferta académica, matrículas y calificaciones.</p>
+      </div>
+      <button type="button" id="btn-actualizar-resumen" class="btn btn-primary">
+        Actualizar resumen
+      </button>
+    </section>
+
+    <div class="resumen-grid">
+      <article class="card resumen-card" data-detalle-recurso="programas" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Programas</span>
+          <span class="badge badge-active">${programasActivos} activos</span>
+        </div>
+        <div class="resumen-kpi">${programas.length}</div>
+        <p class="resumen-meta">${programas.length - programasActivos} inactivo(s) · ${eliminadosDe('programas').length} en papelera</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+
+      <article class="card resumen-card" data-detalle-recurso="aprendices" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Aprendices</span>
+          <span class="badge badge-active">${aprendicesActivos} activos</span>
+        </div>
+        <div class="resumen-kpi">${aprendices.length}</div>
+        <p class="resumen-meta">${aprendices.length - aprendicesActivos} inactivo(s) · ${eliminadosDe('aprendices').length} en papelera</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+
+      <article class="card resumen-card" data-detalle-recurso="instructores" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Instructores</span>
+          <span class="badge badge-active">${instructoresActivos} activos</span>
+        </div>
+        <div class="resumen-kpi">${instructores.length}</div>
+        <p class="resumen-meta">${instructores.length - instructoresActivos} inactivo(s) · ${eliminadosDe('instructores').length} en papelera</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+
+      <article class="card resumen-card" data-detalle-recurso="cursos" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Cursos</span>
+          <span class="badge badge-active">${totalHorasCursos} h</span>
+        </div>
+        <div class="resumen-kpi">${cursos.length}</div>
+        <p class="resumen-meta">${cursosDisponibles} disponibles · ${cursosEnCurso} en curso</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+
+      <article class="card resumen-card" data-detalle-recurso="matriculas" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Matrículas</span>
+          <span class="badge badge-active">${matriculasActivas} activas</span>
+        </div>
+        <div class="resumen-kpi">${matriculas.length}</div>
+        <p class="resumen-meta">${matriculasFinalizadas} finalizadas · ${matriculasRetiradas} retiradas</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+
+      <article class="card resumen-card" data-detalle-recurso="calificaciones" role="button" tabindex="0">
+        <div class="resumen-card-top">
+          <span class="resumen-card-title">Calificaciones</span>
+          <span class="badge ${Number(promedioNotas) >= 3.0 ? 'badge-active' : 'badge-danger'}">Prom. ${promedioNotas}</span>
+        </div>
+        <div class="resumen-kpi">${calificaciones.length}</div>
+        <p class="resumen-meta">${calificaciones.length - notasBajas} aprobadas · ${notasBajas} menor(es) a 3.0</p>
+        <span class="resumen-card-link">Ver detalle completo →</span>
+      </article>
+    </div>
+
+    <div class="resumen-panels">
+      <section class="card resumen-panel">
+        <h3>Indicadores clave</h3>
+        <ul class="resumen-list">
+          <li><span>Promedio general de notas</span><strong>${promedioNotas} / 5.0</strong></li>
+          <li><span>Horas académicas ofertadas</span><strong>${totalHorasCursos} horas</strong></li>
+          <li><span>Tipos de documento (usuarios)</span><strong>${tiposDocTexto}</strong></li>
+          <li><span>Total en papelera del sistema</span><strong>${totalPapelera} registro(s)</strong></li>
+        </ul>
+      </section>
+
+      <section class="card resumen-panel">
+        <h3>Accesos rápidos</h3>
+        <div class="resumen-quick-actions">
+          ${Object.entries(RECURSOS_CONFIG)
+            .map(
+              ([clave, cfg]) =>
+                `<button type="button" class="btn btn-secondary" data-ir-recurso="${escaparHTML(clave)}">${escaparHTML(cfg.titulo)}</button>`
+            )
+            .join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function abrirDetalleResumen(recurso) {
+  const config = RECURSOS_CONFIG[recurso];
+  if (!config || !detalleBackdrop) return;
+
+  detalleRecursoActual = recurso;
+  const todos = datosCache[recurso] || [];
+  const activos = todos.filter((item) => !estaEliminado(item));
+  const enPapelera = todos.filter((item) => estaEliminado(item)).length;
+
+  detalleTitulo.textContent = `Detalle de ${config.titulo}`;
+  detalleSubtitulo.textContent = `${activos.length} registro(s) activo(s) · ${enPapelera} en papelera`;
+  btnDetalleIr.textContent = `Ir a ${config.titulo}`;
+
+  if (activos.length === 0) {
+    detalleCuerpo.innerHTML = `<div class="empty-state">No hay ${config.titulo.toLowerCase()} activos registrados.</div>`;
+  } else {
+    detalleCuerpo.innerHTML = activos
+      .map((registro) => {
+        const esNotaBaja = recurso === 'calificaciones' && Number(registro.nota) < 3.0;
+        const camposHTML = config.campos
+          .map((campo) => {
+            const etiqueta = escaparHTML(campo.etiquetaTabla || campo.etiqueta);
+            const valor = obtenerValorLegible(campo, registro);
+
+            let valorHTML = escaparHTML(valor);
+            if (campo.nombre === 'estado') {
+              const claseBadge = esEstadoPositivo(registro[campo.nombre])
+                ? 'badge-active'
+                : 'badge-inactive';
+              valorHTML = `<span class="badge ${claseBadge}">${escaparHTML(valor)}</span>`;
+            } else if (recurso === 'calificaciones' && campo.nombre === 'nota' && esNotaBaja) {
+              valorHTML = `<span class="badge badge-danger">${escaparHTML(valor)} (Menor a 3.0)</span>`;
+            }
+
+            return `
+              <div class="detalle-campo">
+                <span class="detalle-campo-label">${etiqueta}</span>
+                <span class="detalle-campo-valor">${valorHTML}</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <article class="detalle-item${esNotaBaja ? ' row-nota-baja' : ''}">
+            <div class="detalle-item-grid">${camposHTML}</div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  detalleBackdrop.hidden = false;
+  btnCerrarDetalle?.focus();
+}
+
+function cerrarDetalleResumen() {
+  if (!detalleBackdrop) return;
+  detalleBackdrop.hidden = true;
+  detalleRecursoActual = null;
+}
+
+if (btnCerrarDetalle) btnCerrarDetalle.addEventListener('click', cerrarDetalleResumen);
+if (btnDetalleCerrar) btnDetalleCerrar.addEventListener('click', cerrarDetalleResumen);
+if (btnDetalleIr) {
+  btnDetalleIr.addEventListener('click', () => {
+    const destino = detalleRecursoActual;
+    cerrarDetalleResumen();
+    if (destino && RECURSOS_CONFIG[destino]) {
+      cambiarPestana(destino);
+    }
+  });
+}
+if (detalleBackdrop) {
+  detalleBackdrop.addEventListener('click', (e) => {
+    if (e.target === detalleBackdrop) {
+      cerrarDetalleResumen();
+    }
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && detalleBackdrop && !detalleBackdrop.hidden) {
+    cerrarDetalleResumen();
+  }
 });
+
+if (vistaResumen) {
+  vistaResumen.addEventListener('click', (e) => {
+    const btnActualizar = e.target.closest('#btn-actualizar-resumen');
+    if (btnActualizar) {
+      cargarResumenGeneral(true);
+      return;
+    }
+
+    const btnIr = e.target.closest('[data-ir-recurso]');
+    if (btnIr) {
+      const destino = btnIr.dataset.irRecurso;
+      if (RECURSOS_CONFIG[destino]) {
+        cambiarPestana(destino);
+      }
+      return;
+    }
+
+    const cardDetalle = e.target.closest('[data-detalle-recurso]');
+    if (cardDetalle) {
+      abrirDetalleResumen(cardDetalle.dataset.detalleRecurso);
+    }
+  });
+
+  vistaResumen.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const cardDetalle = e.target.closest('[data-detalle-recurso]');
+    if (!cardDetalle) return;
+    e.preventDefault();
+    abrirDetalleResumen(cardDetalle.dataset.detalleRecurso);
+  });
+}
 
 const DEPENDENCIAS_ELIMINACION = {
   instructores: [{ recurso: 'cursos', campo: 'instructorId', etiqueta: 'curso(s)' }],

@@ -33,6 +33,15 @@ const RECURSOS_CONFIG = {
     singular: 'aprendiz',
     relaciones: [],
     campos: [
+      {
+        nombre: 'tipoDocumento',
+        etiqueta: 'Tipo de documento',
+        etiquetaTabla: 'Tipo doc.',
+        tipo: 'select',
+        opciones: ['CC', 'TI', 'CE', 'Pasaporte', 'PEP'],
+        valorDefecto: 'CC',
+        requerido: true,
+      },
       { nombre: 'documento', etiqueta: 'Documento', tipo: 'text', maxLength: 15, soloNumeros: true, placeholder: 'Ej. 1001234567', requerido: true },
       { nombre: 'nombres', etiqueta: 'Nombres', tipo: 'text', maxLength: 60, placeholder: 'Ej. Juan David', requerido: true },
       { nombre: 'apellidos', etiqueta: 'Apellidos', tipo: 'text', maxLength: 60, placeholder: 'Ej. Pérez López', requerido: true },
@@ -56,6 +65,15 @@ const RECURSOS_CONFIG = {
     singular: 'instructor',
     relaciones: [],
     campos: [
+      {
+        nombre: 'tipoDocumento',
+        etiqueta: 'Tipo de documento',
+        etiquetaTabla: 'Tipo doc.',
+        tipo: 'select',
+        opciones: ['CC', 'TI', 'CE', 'Pasaporte', 'PEP'],
+        valorDefecto: 'CC',
+        requerido: true,
+      },
       { nombre: 'documento', etiqueta: 'Documento', tipo: 'text', maxLength: 15, soloNumeros: true, placeholder: 'Ej. 12345678', requerido: true },
       { nombre: 'nombres', etiqueta: 'Nombres', tipo: 'text', maxLength: 60, placeholder: 'Ej. Carlos', requerido: true },
       { nombre: 'apellidos', etiqueta: 'Apellidos', tipo: 'text', maxLength: 60, placeholder: 'Ej. Ramírez', requerido: true },

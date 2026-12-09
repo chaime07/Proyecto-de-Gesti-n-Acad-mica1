@@ -34,11 +34,12 @@
       <button type="button" class="nav-btn" data-recurso="cursos">Cursos</button>
       <button type="button" class="nav-btn" data-recurso="matriculas">Matrículas</button>
       <button type="button" class="nav-btn" data-recurso="calificaciones">Calificaciones</button>
+      <button type="button" class="nav-btn" data-recurso="resumen">Resumen</button>
     </nav>
   </header>
 
   <main class="container main-content">
-    <section class="card toolbar-card">
+    <section class="card toolbar-card" id="vista-toolbar">
       <div class="toolbar-top">
         <div>
           <h2 id="titulo-recurso">Programas</h2>
@@ -78,7 +79,7 @@
       </button>
     </div>
 
-    <section class="card table-card">
+    <section class="card table-card" id="vista-tabla">
       <div class="table-responsive">
         <table class="data-table" id="tabla-datos">
           <thead id="tabla-cabecera"></thead>
@@ -88,6 +89,8 @@
 
       <div id="estado-vacio" class="empty-state" hidden></div>
     </section>
+
+    <section id="vista-resumen" class="resumen-section" hidden></section>
   </main>
 
   <div id="modal-backdrop" class="modal-backdrop" hidden>
@@ -152,6 +155,41 @@
         </button>
         <button type="button" id="btn-confirm-aceptar" class="btn btn-danger">
           Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="detalle-backdrop" class="modal-backdrop" hidden>
+    <div
+      class="modal modal-detalle"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detalle-titulo"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 id="detalle-titulo">Detalle del módulo</h2>
+          <p id="detalle-subtitulo" class="results-text"></p>
+        </div>
+        <button
+          type="button"
+          id="btn-cerrar-detalle"
+          class="btn-close"
+          aria-label="Cerrar detalle"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div id="detalle-cuerpo" class="detalle-cuerpo"></div>
+
+      <div class="form-actions modal-footer">
+        <button type="button" id="btn-detalle-cerrar" class="btn btn-secondary">
+          Cerrar
+        </button>
+        <button type="button" id="btn-detalle-ir" class="btn btn-primary">
+          Ir al módulo
         </button>
       </div>
     </div>
