@@ -1,9 +1,11 @@
 let recursoActual = 'programas';
 let registroEditandoId = null;
 let mostrarPapelera = false;
+let solicitudCargaId = 0;
 const datosCache = {};
 
 const menuRecursos = document.getElementById('menu-recursos');
+const btnMenuMovil = document.getElementById('btn-menu-movil');
 const tituloRecurso = document.getElementById('titulo-recurso');
 const contadorRegistros = document.getElementById('contador-registros');
 const filtroBusqueda = document.getElementById('filtro-busqueda');
@@ -11,6 +13,16 @@ const btnPapelera = document.getElementById('btn-papelera');
 const btnNuevo = document.getElementById('btn-nuevo');
 const btnProbar404 = document.getElementById('btn-probar-404');
 const alertaGlobal = document.getElementById('alerta');
+const alertaIcono = document.getElementById('alerta-icono');
+const alertaTitulo = document.getElementById('alerta-titulo');
+const alertaMensaje = document.getElementById('alerta-mensaje');
+const btnCerrarAlerta = document.getElementById('btn-cerrar-alerta');
+
+const confirmBackdrop = document.getElementById('confirm-backdrop');
+const confirmTitulo = document.getElementById('confirm-titulo');
+const confirmMensaje = document.getElementById('confirm-mensaje');
+const btnConfirmCancelar = document.getElementById('btn-confirm-cancelar');
+const btnConfirmAceptar = document.getElementById('btn-confirm-aceptar');
 
 const tablaCabecera = document.getElementById('tabla-cabecera');
 const tablaCuerpo = document.getElementById('tabla-cuerpo');
@@ -41,15 +53,66 @@ function normalizarTexto(texto = '') {
     .trim();
 }
 
+function ocultarAlerta() {
+  clearTimeout(alertaTimer);
+  alertaGlobal.hidden = true;
+}
+
 function mostrarAlerta(mensaje, tipo = 'success') {
   clearTimeout(alertaTimer);
-  alertaGlobal.textContent = mensaje;
-  alertaGlobal.className = `alert ${tipo}`;
+  const esError = tipo === 'error';
+
+  alertaTitulo.textContent = esError ? 'No se pudo completar' : 'Operación exitosa';
+  alertaMensaje.textContent = mensaje;
+  alertaIcono.innerHTML = esError
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+
+  alertaGlobal.className = `toast ${tipo}`;
   alertaGlobal.hidden = false;
 
-  alertaTimer = setTimeout(() => {
-    alertaGlobal.hidden = true;
-  }, 4000);
+  alertaTimer = setTimeout(ocultarAlerta, 4200);
+}
+
+if (btnCerrarAlerta) {
+  btnCerrarAlerta.addEventListener('click', ocultarAlerta);
+}
+
+function pedirConfirmacion({ titulo, mensaje, textoConfirmar = 'Confirmar' }) {
+  return new Promise((resolve) => {
+    confirmTitulo.textContent = titulo;
+    confirmMensaje.textContent = mensaje;
+    btnConfirmAceptar.textContent = textoConfirmar;
+    confirmBackdrop.hidden = false;
+    btnConfirmCancelar.focus();
+
+    function cerrar(aceptado) {
+      confirmBackdrop.hidden = true;
+      btnConfirmAceptar.removeEventListener('click', alAceptar);
+      btnConfirmCancelar.removeEventListener('click', alCancelar);
+      confirmBackdrop.removeEventListener('click', alClickFondo);
+      document.removeEventListener('keydown', alPresionarEscape);
+      resolve(aceptado);
+    }
+
+    function alAceptar() {
+      cerrar(true);
+    }
+    function alCancelar() {
+      cerrar(false);
+    }
+    function alClickFondo(e) {
+      if (e.target === confirmBackdrop) cerrar(false);
+    }
+    function alPresionarEscape(e) {
+      if (e.key === 'Escape') cerrar(false);
+    }
+
+    btnConfirmAceptar.addEventListener('click', alAceptar);
+    btnConfirmCancelar.addEventListener('click', alCancelar);
+    confirmBackdrop.addEventListener('click', alClickFondo);
+    document.addEventListener('keydown', alPresionarEscape);
+  });
 }
 
 function mostrarAlertaModal(mensaje, tipo = 'error') {
@@ -137,9 +200,10 @@ function formatearFechaEliminacion(iso) {
 }
 
 async function cargarDatosRecurso(mostrarEstadoHttp = true) {
+  const miSolicitud = ++solicitudCargaId;
   const config = RECURSOS_CONFIG[recursoActual];
   tituloRecurso.textContent = config.titulo;
-  btnNuevo.textContent = `+ Nuevo ${config.singular}`;
+  btnNuevo.textContent = `+ ${config.femenino ? 'Nueva' : 'Nuevo'} ${config.singular}`;
   contadorRegistros.textContent = 'Cargando registros...';
   estadoVacio.hidden = true;
 
@@ -157,6 +221,8 @@ async function cargarDatosRecurso(mostrarEstadoHttp = true) {
       })
     );
 
+    if (miSolicitud !== solicitudCargaId) return;
+
     resultados.forEach(({ recurso, datos }) => {
       datosCache[recurso] = datos;
     });
@@ -165,11 +231,12 @@ async function cargarDatosRecurso(mostrarEstadoHttp = true) {
 
     if (mostrarEstadoHttp && estadoPrincipal) {
       mostrarAlerta(
-        `Consulta exitosa (${estadoPrincipal.status} ${estadoPrincipal.statusText}): ${config.titulo} cargados.`,
+        `Consulta exitosa (${estadoPrincipal.status} ${estadoPrincipal.statusText}): ${config.titulo} ${config.femenino ? 'cargadas' : 'cargados'}.`,
         'success'
       );
     }
   } catch (error) {
+    if (miSolicitud !== solicitudCargaId) return;
     datosCache[recursoActual] = [];
     tablaCabecera.innerHTML = '';
     tablaCuerpo.innerHTML = '';
@@ -240,25 +307,39 @@ function renderizarTabla() {
 
       const celdas = config.campos
         .map((campo) => {
+          const etiqueta = escaparHTML(campo.etiquetaTabla || campo.etiqueta);
           const texto = obtenerValorLegible(campo, registro);
 
           if (campo.nombre === 'estado') {
             const claseBadge = esEstadoPositivo(registro[campo.nombre])
               ? 'badge-active'
               : 'badge-inactive';
-            return `<td><span class="badge ${claseBadge}">${escaparHTML(texto)}</span></td>`;
+            return `<td data-label="${etiqueta}"><span class="badge ${claseBadge}">${escaparHTML(texto)}</span></td>`;
           }
 
           if (recursoActual === 'calificaciones' && campo.nombre === 'nota' && esNotaBaja) {
-            return `<td><span class="badge badge-danger">${escaparHTML(texto)} (Menor a 3.0)</span></td>`;
+            return `<td data-label="${etiqueta}"><span class="badge badge-danger">${escaparHTML(texto)} (Menor a 3.0)</span></td>`;
           }
 
-          return `<td>${escaparHTML(texto)}</td>`;
+          if (recursoActual === 'cursos' && campo.nombre === 'descripcion' && texto.length > 55) {
+            const textoCorto = `${texto.slice(0, 55).trimEnd()}...`;
+            return `
+              <td data-label="${etiqueta}" class="td-descripcion">
+                <div class="descripcion-colapsable" data-completa="${escaparHTML(texto)}" data-corta="${escaparHTML(textoCorto)}" data-expandida="false">
+                  <span class="descripcion-texto">${escaparHTML(textoCorto)}</span>
+                  <button type="button" class="btn-link-toggle" data-accion="toggle-descripcion" aria-expanded="false">
+                    Ver más
+                  </button>
+                </div>
+              </td>`;
+          }
+
+          return `<td data-label="${etiqueta}">${escaparHTML(texto)}</td>`;
         })
         .join('');
 
       const celdaEliminado = mostrarPapelera
-        ? `<td>${escaparHTML(formatearFechaEliminacion(registro.deletedAt))}</td>`
+        ? `<td data-label="Eliminado el">${escaparHTML(formatearFechaEliminacion(registro.deletedAt))}</td>`
         : '';
 
       const idSeguro = escaparHTML(String(registro.id));
@@ -296,7 +377,7 @@ function renderizarTabla() {
         <tr${esNotaBaja ? ' class="row-nota-baja"' : ''}>
           ${celdas}
           ${celdaEliminado}
-          <td>
+          <td class="td-actions" data-label="Acciones">
             <div class="table-actions">
               ${accionesHTML}
             </div>
@@ -397,11 +478,41 @@ function construirFormulario(registro = null) {
 
     control.id = `campo-${campo.nombre}`;
     control.name = campo.nombre;
+    if (campo.soloNumeros) {
+      control.inputMode = 'numeric';
+      control.pattern = '[0-9]*';
+      control.addEventListener('input', () => {
+        const soloDigitos = control.value.replace(/\D+/g, '');
+        if (control.value !== soloDigitos) {
+          control.value = soloDigitos;
+        }
+      });
+    }
+    if (campo.maxLength !== undefined) {
+      control.maxLength = campo.maxLength;
+      if (campo.tipo === 'number') {
+        control.addEventListener('input', () => {
+          if (control.value.length > campo.maxLength) {
+            control.value = control.value.slice(0, campo.maxLength);
+          }
+        });
+      }
+    }
     if (campo.requerido) {
       control.required = true;
     }
 
     contenedor.appendChild(control);
+    if (campo.tipo === 'textarea' && campo.maxLength !== undefined) {
+      const contador = document.createElement('small');
+      contador.className = 'char-counter';
+      const actualizarContador = () => {
+        contador.textContent = `${control.value.length} / ${campo.maxLength} caracteres`;
+      };
+      actualizarContador();
+      control.addEventListener('input', actualizarContador);
+      contenedor.appendChild(contador);
+    }
     camposFormulario.appendChild(contenedor);
   });
 }
@@ -412,7 +523,7 @@ function abrirModal(registro = null) {
 
   tituloModal.textContent = registro
     ? `Editar ${config.singular}`
-    : `Nuevo ${config.singular}`;
+    : `${config.femenino ? 'Nueva' : 'Nuevo'} ${config.singular}`;
   btnGuardar.textContent = registro ? 'Actualizar' : 'Guardar';
 
   mostrarAlertaModal('');
@@ -450,6 +561,13 @@ function obtenerYValidarDatosFormulario() {
     if (campo.requerido && valorCrudo === '') {
       control.focus();
       return { error: `El campo "${campo.etiqueta}" es obligatorio.` };
+    }
+
+    if (campo.maxLength !== undefined && valorCrudo.length > campo.maxLength) {
+      control.focus();
+      return {
+        error: `El campo "${campo.etiqueta}" no puede superar los ${campo.maxLength} caracteres.`,
+      };
     }
 
     if (campo.validarEmail && !EMAIL_REGEX.test(valorCrudo)) {
@@ -565,9 +683,37 @@ formRecurso.addEventListener('submit', async (e) => {
   }
 });
 
+function alternarMenuMovil(forzarEstado) {
+  if (!btnMenuMovil || !menuRecursos) return;
+  const abrir =
+    typeof forzarEstado === 'boolean'
+      ? forzarEstado
+      : !menuRecursos.classList.contains('is-open');
+
+  menuRecursos.classList.toggle('is-open', abrir);
+  btnMenuMovil.setAttribute('aria-expanded', String(abrir));
+  btnMenuMovil.setAttribute(
+    'aria-label',
+    abrir ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+  );
+}
+
+if (btnMenuMovil) {
+  btnMenuMovil.addEventListener('click', () => alternarMenuMovil());
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && menuRecursos?.classList.contains('is-open')) {
+    alternarMenuMovil(false);
+    btnMenuMovil?.focus();
+  }
+});
+
 menuRecursos.addEventListener('click', (e) => {
   const boton = e.target.closest('button[data-recurso]');
   if (!boton) return;
+
+  alternarMenuMovil(false);
 
   const nuevoRecurso = boton.dataset.recurso;
   if (!RECURSOS_CONFIG[nuevoRecurso] || nuevoRecurso === recursoActual) return;
@@ -577,17 +723,114 @@ menuRecursos.addEventListener('click', (e) => {
   filtroBusqueda.value = '';
 
   menuRecursos.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.recurso === recursoActual);
+    const esActivo = btn.dataset.recurso === recursoActual;
+    btn.classList.toggle('active', esActivo);
+    if (esActivo) {
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
   });
 
   cargarDatosRecurso();
 });
+
+const DEPENDENCIAS_ELIMINACION = {
+  instructores: [{ recurso: 'cursos', campo: 'instructorId', etiqueta: 'curso(s)' }],
+  aprendices: [{ recurso: 'matriculas', campo: 'aprendizId', etiqueta: 'matrícula(s)' }],
+  cursos: [{ recurso: 'matriculas', campo: 'cursoId', etiqueta: 'matrícula(s)' }],
+  matriculas: [{ recurso: 'calificaciones', campo: 'matriculaId', etiqueta: 'calificación(es)' }],
+};
+
+const MENSAJES_ESTADO_PROTEGIDO = {
+  programas: (reg) =>
+    reg.estado === true
+      ? 'No se puede eliminar un programa activo. Desactívalo primero desde Editar.'
+      : null,
+  aprendices: (reg) =>
+    reg.estado === 'Activo'
+      ? 'No se puede eliminar un aprendiz activo. Cámbialo a Inactivo primero.'
+      : null,
+  instructores: (reg) =>
+    reg.estado === true
+      ? 'No se puede eliminar un instructor activo. Desactívalo primero desde Editar.'
+      : null,
+  cursos: (reg) =>
+    reg.estado === 'Disponible' || reg.estado === 'En curso'
+      ? `No se puede eliminar un curso en estado "${reg.estado}". Cámbialo a Inactivo o Finalizado primero.`
+      : null,
+  matriculas: (reg) =>
+    reg.estado === 'Matriculado'
+      ? 'No se puede eliminar una matrícula activa (Matriculado). Cámbiala a Retirado o Finalizado primero.'
+      : null,
+};
+
+async function validarEliminacion(recurso, registro, permanente = false) {
+  if (!permanente) {
+    const mensajeEstado = MENSAJES_ESTADO_PROTEGIDO[recurso]?.(registro);
+    if (mensajeEstado) return mensajeEstado;
+  }
+
+  if (recurso === 'calificaciones' && registro.matriculaId !== undefined && registro.matriculaId !== null) {
+    const { data } = await api.obtenerTodos('matriculas');
+    const matriculas = Array.isArray(data) ? data : [];
+    datosCache.matriculas = matriculas;
+
+    const matricula = matriculas.find(
+      (item) => String(item.id) === String(registro.matriculaId)
+    );
+    if (matricula && !estaEliminado(matricula)) {
+      if (permanente) {
+        return 'No se puede eliminar definitivamente esta calificación mientras su matrícula siga activa.';
+      }
+      if (matricula.estado !== 'Retirado') {
+        return `No se puede eliminar una calificación vinculada a una matrícula en estado "${matricula.estado}".`;
+      }
+    }
+  }
+
+  const dependencias = DEPENDENCIAS_ELIMINACION[recurso] || [];
+  for (const dep of dependencias) {
+    const { data } = await api.obtenerTodos(dep.recurso);
+    const lista = Array.isArray(data) ? data : [];
+    datosCache[dep.recurso] = lista;
+
+    const vinculados = lista.filter(
+      (item) =>
+        String(item[dep.campo]) === String(registro.id) &&
+        (permanente || !estaEliminado(item))
+    );
+
+    if (vinculados.length > 0) {
+      const singular = RECURSOS_CONFIG[recurso]?.singular || 'registro';
+      return `No se puede eliminar este ${singular} porque tiene ${vinculados.length} ${dep.etiqueta} asociada(s).`;
+    }
+  }
+
+  return null;
+}
 
 tablaCuerpo.addEventListener('click', async (e) => {
   const boton = e.target.closest('button[data-accion]');
   if (!boton) return;
 
   const { accion, id } = boton.dataset;
+
+  if (accion === 'toggle-descripcion') {
+    const caja = boton.closest('.descripcion-colapsable');
+    if (!caja) return;
+    const expandida = caja.dataset.expandida === 'true';
+    const siguienteEstado = !expandida;
+    const textoEl = caja.querySelector('.descripcion-texto');
+    if (textoEl) {
+      textoEl.textContent = siguienteEstado ? caja.dataset.completa : caja.dataset.corta;
+    }
+    caja.dataset.expandida = String(siguienteEstado);
+    boton.setAttribute('aria-expanded', String(siguienteEstado));
+    boton.textContent = siguienteEstado ? 'Ver menos' : 'Ver más';
+    return;
+  }
+
   const registro = buscarPorId(recursoActual, id);
   if (!registro) return;
 
@@ -598,6 +841,7 @@ tablaCuerpo.addEventListener('click', async (e) => {
 
   if (accion === 'toggle-estado' && recursoActual === 'aprendices') {
     const nuevoEstado = registro.estado === 'Activo' ? 'Inactivo' : 'Activo';
+    boton.disabled = true;
     try {
       const resultado = await api.actualizar(recursoActual, registro.id, {
         estado: nuevoEstado,
@@ -609,18 +853,31 @@ tablaCuerpo.addEventListener('click', async (e) => {
       );
     } catch (err) {
       mostrarAlerta(err.message || 'No se pudo actualizar el estado.', 'error');
+    } finally {
+      boton.disabled = false;
     }
     return;
   }
 
   if (accion === 'eliminar') {
     const config = RECURSOS_CONFIG[recursoActual];
-    const confirmado = confirm(
-      `¿Estás seguro de mover este ${config.singular} a la papelera? Podrás restaurarlo después.`
-    );
-    if (!confirmado) return;
+    const demostrativo = config.femenino ? 'esta' : 'este';
+    boton.disabled = true;
 
     try {
+      const motivoBloqueo = await validarEliminacion(recursoActual, registro, false);
+      if (motivoBloqueo) {
+        mostrarAlerta(motivoBloqueo, 'error');
+        return;
+      }
+
+      const confirmado = await pedirConfirmacion({
+        titulo: 'Mover a papelera',
+        mensaje: `¿Estás seguro de mover ${demostrativo} ${config.singular} a la papelera? Podrás restaurarlo después.`,
+        textoConfirmar: 'Mover a papelera',
+      });
+      if (!confirmado) return;
+
       const resultado = await api.eliminar(recursoActual, registro.id);
       await cargarDatosRecurso(false);
       mostrarAlerta(
@@ -629,6 +886,8 @@ tablaCuerpo.addEventListener('click', async (e) => {
       );
     } catch (err) {
       mostrarAlerta(err.message || 'No se pudo mover el registro a la papelera.', 'error');
+    } finally {
+      boton.disabled = false;
     }
     return;
   }
@@ -649,12 +908,23 @@ tablaCuerpo.addEventListener('click', async (e) => {
 
   if (accion === 'eliminar-permanente') {
     const config = RECURSOS_CONFIG[recursoActual];
-    const confirmado = confirm(
-      `¿Estás seguro de eliminar permanentemente este ${config.singular}? Esta acción no se puede deshacer.`
-    );
-    if (!confirmado) return;
+    const demostrativo = config.femenino ? 'esta' : 'este';
+    boton.disabled = true;
 
     try {
+      const motivoBloqueo = await validarEliminacion(recursoActual, registro, true);
+      if (motivoBloqueo) {
+        mostrarAlerta(motivoBloqueo, 'error');
+        return;
+      }
+
+      const confirmado = await pedirConfirmacion({
+        titulo: 'Eliminar permanentemente',
+        mensaje: `¿Estás seguro de eliminar permanentemente ${demostrativo} ${config.singular}? Esta acción no se puede deshacer.`,
+        textoConfirmar: 'Eliminar definitivo',
+      });
+      if (!confirmado) return;
+
       const resultado = await api.eliminarPermanente(recursoActual, registro.id);
       await cargarDatosRecurso(false);
       mostrarAlerta(
@@ -663,6 +933,8 @@ tablaCuerpo.addEventListener('click', async (e) => {
       );
     } catch (err) {
       mostrarAlerta(err.message || 'No se pudo eliminar permanentemente el registro.', 'error');
+    } finally {
+      boton.disabled = false;
     }
   }
 });

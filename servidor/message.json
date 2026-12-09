@@ -17,36 +17,46 @@
       "estado": true
     },
     {
-      "id": "2kW3FXWvzUg",
-      "nombre": "ADSi",
-      "codigo": "3405579",
+      "id": "3",
+      "nombre": "Gestión de Redes de Datos",
+      "codigo": "GRD",
       "nivel": "Tecnólogo",
-      "duracion": 20,
+      "duracion": 24,
+      "estado": false
+    },
+    {
+      "id": "4",
+      "nombre": "Programación de Aplicaciones Móviles",
+      "codigo": "PAM",
+      "nivel": "Especialización",
+      "duracion": 6,
       "estado": true
     },
     {
-      "nombre": "COSINA",
-      "codigo": "COS23",
-      "nivel": "Tecnólogo",
-      "duracion": 18,
-      "estado": true,
-      "id": "1cnlIZxUhj4"
+      "id": "5",
+      "nombre": "Soporte de Infraestructura TI",
+      "codigo": "SITI",
+      "nivel": "Técnico",
+      "duracion": 12,
+      "estado": true
     },
     {
-      "nombre": "dissercion de cuerpos",
-      "codigo": "ddc",
+      "id": "6",
+      "nombre": "Arquitectura en la Nube",
+      "codigo": "ARN",
       "nivel": "Especialización",
-      "duracion": 24,
-      "estado": true,
-      "id": "uNDEscF6QYc"
+      "duracion": 8,
+      "estado": false,
+      "deletedAt": "2026-12-09T19:27:38.746Z"
     },
     {
-      "nombre": "complementario de python",
-      "codigo": "cp",
-      "nivel": "Tecnólogo",
-      "duracion": 2,
-      "estado": true,
-      "id": "Uv090el9eOY"
+      "nombre": "grrt",
+      "codigo": "ergrt",
+      "nivel": "Técnico",
+      "duracion": 16,
+      "estado": false,
+      "id": "lRP-f5VaIb0",
+      "deletedAt": "2026-12-09T19:53:42.594Z"
     }
   ],
   "aprendices": [
@@ -82,6 +92,61 @@
       "fechaNacimiento": "2004-01-10",
       "ciudad": "Neiva",
       "estado": "Inactivo"
+    },
+    {
+      "id": "4",
+      "documento": "1004567890",
+      "nombres": "Valentina",
+      "apellidos": "Castro Morales",
+      "correo": "valentina.castro@example.com",
+      "telefono": "3152345678",
+      "fechaNacimiento": "2003-11-04",
+      "ciudad": "Garzón",
+      "estado": "Activo"
+    },
+    {
+      "id": "5",
+      "documento": "1005678901",
+      "nombres": "Santiago",
+      "apellidos": "Vargas Mendoza",
+      "correo": "santiago.vargas@example.com",
+      "telefono": "3183456789",
+      "fechaNacimiento": "2001-04-22",
+      "ciudad": "Bogotá",
+      "estado": "Activo"
+    },
+    {
+      "id": "6",
+      "documento": "1006789012",
+      "nombres": "Camila Andrea",
+      "apellidos": "Torres Silva",
+      "correo": "camila.torres@example.com",
+      "telefono": "3124567891",
+      "fechaNacimiento": "2004-07-18",
+      "ciudad": "Medellín",
+      "estado": "Activo"
+    },
+    {
+      "id": "7",
+      "documento": "1007890123",
+      "nombres": "Mateo",
+      "apellidos": "Herrera Quintero",
+      "correo": "mateo.herrera@example.com",
+      "telefono": "3015678902",
+      "fechaNacimiento": "2002-12-03",
+      "ciudad": "Neiva",
+      "estado": "Activo"
+    },
+    {
+      "id": "8",
+      "documento": "1008901234",
+      "nombres": "Lucía",
+      "apellidos": "Navarro Ortiz",
+      "correo": "lucia.navarro@example.com",
+      "telefono": "3046789013",
+      "fechaNacimiento": "2003-03-29",
+      "ciudad": "Pitalito",
+      "estado": "Inactivo"
     }
   ],
   "instructores": [
@@ -102,6 +167,33 @@
       "correo": "laura.martinez@example.com",
       "especialidad": "Bases de Datos",
       "estado": true
+    },
+    {
+      "id": "3",
+      "documento": "23456789",
+      "nombres": "Diego Alejandro",
+      "apellidos": "Suárez",
+      "correo": "diego.suarez@example.com",
+      "especialidad": "Arquitectura Web y React",
+      "estado": true
+    },
+    {
+      "id": "4",
+      "documento": "34567890",
+      "nombres": "Paula Jimena",
+      "apellidos": "Rojas",
+      "correo": "paula.rojas@example.com",
+      "especialidad": "Ciberseguridad y Redes",
+      "estado": true
+    },
+    {
+      "id": "5",
+      "documento": "45678901",
+      "nombres": "Fernando",
+      "apellidos": "Mejía",
+      "correo": "fernando.mejia@example.com",
+      "especialidad": "Analítica de Datos y Python",
+      "estado": false
     }
   ],
   "cursos": [
@@ -119,15 +211,39 @@
       "descripcion": "Diseño y consultas de bases de datos relacionales",
       "horas": 48,
       "instructorId": 2,
-      "estado": "Disponible"
+      "estado": "En curso"
     },
     {
       "id": "3",
       "nombre": "Desarrollo Web con React",
-      "descripcion": "Desarrollo de interfaces web modernas",
+      "descripcion": "Desarrollo de interfaces web modernas con componentes y hook",
       "horas": 60,
-      "instructorId": 1,
+      "instructorId": "3",
       "estado": "Disponible"
+    },
+    {
+      "id": "4",
+      "nombre": "Seguridad en Aplicaciones Web",
+      "descripcion": "Buenas prácticas OWASP, autenticación y protección de APIs",
+      "horas": 40,
+      "instructorId": 4,
+      "estado": "En curso"
+    },
+    {
+      "id": "5",
+      "nombre": "Python para Ciencia de Datos",
+      "descripcion": "Limpieza, análisis y visualización de datos con Python",
+      "horas": 50,
+      "instructorId": 1,
+      "estado": "Finalizado"
+    },
+    {
+      "id": "6",
+      "nombre": "Redes y Protocolos TCP/IP",
+      "descripcion": "Configuración básica de redes locales y diagnóstico",
+      "horas": 36,
+      "instructorId": 4,
+      "estado": "Inactivo"
     }
   ],
   "matriculas": [
@@ -158,6 +274,34 @@
       "cursoId": 3,
       "fechaMatricula": "2026-11-04",
       "estado": "Retirado"
+    },
+    {
+      "id": "5",
+      "aprendizId": 4,
+      "cursoId": 3,
+      "fechaMatricula": "2026-11-05",
+      "estado": "Matriculado"
+    },
+    {
+      "id": "6",
+      "aprendizId": 5,
+      "cursoId": 4,
+      "fechaMatricula": "2026-11-06",
+      "estado": "Matriculado"
+    },
+    {
+      "id": "7",
+      "aprendizId": 6,
+      "cursoId": 5,
+      "fechaMatricula": "2026-10-15",
+      "estado": "Finalizado"
+    },
+    {
+      "id": "8",
+      "aprendizId": 7,
+      "cursoId": 2,
+      "fechaMatricula": "2026-11-08",
+      "estado": "Matriculado"
     }
   ],
   "calificaciones": [
@@ -166,7 +310,8 @@
       "matriculaId": 1,
       "nota": 4.5,
       "observacion": "Excelente desempeño",
-      "fecha": "2026-11-15"
+      "fecha": "2026-11-15",
+      "deletedAt": "2026-12-09T19:11:56.570Z"
     },
     {
       "id": "2",
@@ -181,6 +326,34 @@
       "nota": 2.5,
       "observacion": "Requiere refuerzo",
       "fecha": "2026-11-17"
+    },
+    {
+      "id": "4",
+      "matriculaId": 5,
+      "nota": 4.8,
+      "observacion": "Dominio sobresaliente de componentes",
+      "fecha": "2026-11-20"
+    },
+    {
+      "id": "5",
+      "matriculaId": 6,
+      "nota": 2.8,
+      "observacion": "Debe reforzar manejo de autenticación",
+      "fecha": "2026-11-22"
+    },
+    {
+      "id": "6",
+      "matriculaId": 7,
+      "nota": 4.2,
+      "observacion": "Proyecto final aprobado",
+      "fecha": "2026-11-25"
+    },
+    {
+      "id": "7",
+      "matriculaId": 8,
+      "nota": 3.5,
+      "observacion": "Consultas SQL correctas",
+      "fecha": "2026-11-28"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
