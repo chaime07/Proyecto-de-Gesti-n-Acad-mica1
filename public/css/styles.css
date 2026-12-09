@@ -306,6 +306,27 @@ textarea:focus {
   background: #fee2e2;
 }
 
+.btn-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-color: #a7f3d0;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #d1fae5;
+}
+
+.btn-trash-active {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.btn-trash-active:hover:not(:disabled) {
+  background: #fde68a;
+  color: #78350f;
+}
+
 .alert {
   padding: 0.85rem 1.1rem;
   border-radius: 10px;

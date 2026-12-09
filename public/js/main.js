@@ -1,11 +1,13 @@
 let recursoActual = 'programas';
 let registroEditandoId = null;
+let mostrarPapelera = false;
 const datosCache = {};
 
 const menuRecursos = document.getElementById('menu-recursos');
 const tituloRecurso = document.getElementById('titulo-recurso');
 const contadorRegistros = document.getElementById('contador-registros');
 const filtroBusqueda = document.getElementById('filtro-busqueda');
+const btnPapelera = document.getElementById('btn-papelera');
 const btnNuevo = document.getElementById('btn-nuevo');
 const btnProbar404 = document.getElementById('btn-probar-404');
 const alertaGlobal = document.getElementById('alerta');
@@ -120,6 +122,20 @@ function esEstadoPositivo(valor) {
   return ['activo', 'disponible', 'matriculado', 'en curso', 'finalizado'].includes(normalizado);
 }
 
+function estaEliminado(registro) {
+  return Boolean(registro && registro.deletedAt);
+}
+
+function formatearFechaEliminacion(iso) {
+  if (!iso) return '-';
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return String(iso);
+  return fecha.toLocaleString('es-CO', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+}
+
 async function cargarDatosRecurso(mostrarEstadoHttp = true) {
   const config = RECURSOS_CONFIG[recursoActual];
   tituloRecurso.textContent = config.titulo;
@@ -167,29 +183,50 @@ async function cargarDatosRecurso(mostrarEstadoHttp = true) {
 function renderizarTabla() {
   const config = RECURSOS_CONFIG[recursoActual];
   const registros = datosCache[recursoActual] || [];
+  const activos = registros.filter((registro) => !estaEliminado(registro));
+  const eliminados = registros.filter((registro) => estaEliminado(registro));
+  const baseRegistros = mostrarPapelera ? eliminados : activos;
   const termino = normalizarTexto(filtroBusqueda.value);
+
+  if (btnPapelera) {
+    btnPapelera.textContent = mostrarPapelera
+      ? `Ver activos (${activos.length})`
+      : `Papelera (${eliminados.length})`;
+    btnPapelera.setAttribute('aria-pressed', String(mostrarPapelera));
+    btnPapelera.classList.toggle('btn-trash-active', mostrarPapelera);
+  }
+  btnNuevo.hidden = mostrarPapelera;
+  tituloRecurso.textContent = mostrarPapelera
+    ? `${config.titulo} (Papelera)`
+    : config.titulo;
 
   const columnasHTML = config.campos
     .map((campo) => `<th>${escaparHTML(campo.etiquetaTabla || campo.etiqueta)}</th>`)
     .join('');
+  const columnaEliminadoHTML = mostrarPapelera ? '<th>Eliminado el</th>' : '';
 
-  tablaCabecera.innerHTML = `<tr>${columnasHTML}<th>Acciones</th></tr>`;
+  tablaCabecera.innerHTML = `<tr>${columnasHTML}${columnaEliminadoHTML}<th>Acciones</th></tr>`;
 
-  const filtrados = registros.filter((registro) => {
+  const filtrados = baseRegistros.filter((registro) => {
     if (!termino) return true;
     return config.campos.some((campo) =>
       normalizarTexto(obtenerValorLegible(campo, registro)).includes(termino)
     );
   });
 
-  contadorRegistros.textContent = `Mostrando ${filtrados.length} de ${registros.length} registros`;
+  contadorRegistros.textContent = mostrarPapelera
+    ? `Papelera: mostrando ${filtrados.length} de ${baseRegistros.length} registros eliminados`
+    : `Mostrando ${filtrados.length} de ${baseRegistros.length} registros`;
 
   if (filtrados.length === 0) {
     tablaCuerpo.innerHTML = '';
-    estadoVacio.textContent =
-      registros.length === 0
-        ? `No hay ${config.titulo.toLowerCase()} registrados todavía.`
-        : 'No se encontraron registros con ese criterio de búsqueda.';
+    if (baseRegistros.length === 0) {
+      estadoVacio.textContent = mostrarPapelera
+        ? `No hay ${config.titulo.toLowerCase()} en la papelera.`
+        : `No hay ${config.titulo.toLowerCase()} registrados todavía.`;
+    } else {
+      estadoVacio.textContent = 'No se encontraron registros con ese criterio de búsqueda.';
+    }
     estadoVacio.hidden = false;
     return;
   }
@@ -220,26 +257,48 @@ function renderizarTabla() {
         })
         .join('');
 
+      const celdaEliminado = mostrarPapelera
+        ? `<td>${escaparHTML(formatearFechaEliminacion(registro.deletedAt))}</td>`
+        : '';
+
       const idSeguro = escaparHTML(String(registro.id));
-      const botonEstado =
-        recursoActual === 'aprendices'
-          ? `<button type="button" class="btn btn-secondary btn-sm" data-accion="toggle-estado" data-id="${idSeguro}">
-               ${registro.estado === 'Activo' ? 'Desactivar' : 'Activar'}
-             </button>`
-          : '';
+      let accionesHTML = '';
+
+      if (mostrarPapelera) {
+        accionesHTML = `
+          <button type="button" class="btn btn-success btn-sm" data-accion="restaurar" data-id="${idSeguro}">
+            Restaurar
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" data-accion="eliminar-permanente" data-id="${idSeguro}">
+            Eliminar definitivo
+          </button>
+        `;
+      } else {
+        const botonEstado =
+          recursoActual === 'aprendices'
+            ? `<button type="button" class="btn btn-secondary btn-sm" data-accion="toggle-estado" data-id="${idSeguro}">
+                 ${registro.estado === 'Activo' ? 'Desactivar' : 'Activar'}
+               </button>`
+            : '';
+
+        accionesHTML = `
+          ${botonEstado}
+          <button type="button" class="btn btn-secondary btn-sm" data-accion="editar" data-id="${idSeguro}">
+            Editar
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" data-accion="eliminar" data-id="${idSeguro}">
+            Eliminar
+          </button>
+        `;
+      }
 
       return `
         <tr${esNotaBaja ? ' class="row-nota-baja"' : ''}>
           ${celdas}
+          ${celdaEliminado}
           <td>
             <div class="table-actions">
-              ${botonEstado}
-              <button type="button" class="btn btn-secondary btn-sm" data-accion="editar" data-id="${idSeguro}">
-                Editar
-              </button>
-              <button type="button" class="btn btn-danger btn-sm" data-accion="eliminar" data-id="${idSeguro}">
-                Eliminar
-              </button>
+              ${accionesHTML}
             </div>
           </td>
         </tr>
@@ -307,7 +366,9 @@ function construirFormulario(registro = null) {
           control.appendChild(option);
         });
       } else {
-        const listaRelacionada = datosCache[campo.recursoRelacionado] || [];
+        const listaRelacionada = (datosCache[campo.recursoRelacionado] || []).filter(
+          (item) => !estaEliminado(item) || String(item.id) === String(valorInicial)
+        );
         listaRelacionada.forEach((item) => {
           const option = document.createElement('option');
           option.value = String(item.id);
@@ -454,6 +515,7 @@ function obtenerYValidarDatosFormulario() {
     const valorNormalizado = normalizarTexto(payload[reglaUnica.campo]);
     const duplicado = (datosCache[recursoActual] || []).some(
       (item) =>
+        !estaEliminado(item) &&
         normalizarTexto(item[reglaUnica.campo]) === valorNormalizado &&
         String(item.id) !== String(registroEditandoId)
     );
@@ -511,6 +573,7 @@ menuRecursos.addEventListener('click', (e) => {
   if (!RECURSOS_CONFIG[nuevoRecurso] || nuevoRecurso === recursoActual) return;
 
   recursoActual = nuevoRecurso;
+  mostrarPapelera = false;
   filtroBusqueda.value = '';
 
   menuRecursos.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -553,7 +616,7 @@ tablaCuerpo.addEventListener('click', async (e) => {
   if (accion === 'eliminar') {
     const config = RECURSOS_CONFIG[recursoActual];
     const confirmado = confirm(
-      `¿Estás seguro de eliminar este ${config.singular}? Esta acción no se puede deshacer.`
+      `¿Estás seguro de mover este ${config.singular} a la papelera? Podrás restaurarlo después.`
     );
     if (!confirmado) return;
 
@@ -561,16 +624,56 @@ tablaCuerpo.addEventListener('click', async (e) => {
       const resultado = await api.eliminar(recursoActual, registro.id);
       await cargarDatosRecurso(false);
       mostrarAlerta(
-        `Registro eliminado correctamente (${resultado.status} ${resultado.statusText}).`,
+        `Registro movido a la papelera (${resultado.status} ${resultado.statusText}).`,
         'success'
       );
     } catch (err) {
-      mostrarAlerta(err.message || 'No se pudo eliminar el registro.', 'error');
+      mostrarAlerta(err.message || 'No se pudo mover el registro a la papelera.', 'error');
+    }
+    return;
+  }
+
+  if (accion === 'restaurar') {
+    try {
+      const resultado = await api.restaurar(recursoActual, registro.id);
+      await cargarDatosRecurso(false);
+      mostrarAlerta(
+        `Registro restaurado correctamente (${resultado.status} ${resultado.statusText}).`,
+        'success'
+      );
+    } catch (err) {
+      mostrarAlerta(err.message || 'No se pudo restaurar el registro.', 'error');
+    }
+    return;
+  }
+
+  if (accion === 'eliminar-permanente') {
+    const config = RECURSOS_CONFIG[recursoActual];
+    const confirmado = confirm(
+      `¿Estás seguro de eliminar permanentemente este ${config.singular}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmado) return;
+
+    try {
+      const resultado = await api.eliminarPermanente(recursoActual, registro.id);
+      await cargarDatosRecurso(false);
+      mostrarAlerta(
+        `Registro eliminado permanentemente (${resultado.status} ${resultado.statusText}).`,
+        'success'
+      );
+    } catch (err) {
+      mostrarAlerta(err.message || 'No se pudo eliminar permanentemente el registro.', 'error');
     }
   }
 });
 
 filtroBusqueda.addEventListener('input', renderizarTabla);
+if (btnPapelera) {
+  btnPapelera.addEventListener('click', () => {
+    mostrarPapelera = !mostrarPapelera;
+    renderizarTabla();
+  });
+}
 btnNuevo.addEventListener('click', () => abrirModal(null));
 if (btnProbar404) {
   btnProbar404.addEventListener('click', async () => {
